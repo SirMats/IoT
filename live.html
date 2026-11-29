@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Battle for Campus WU · live</title>
+<meta name="description" content="Live IoT security battle on the WU Vienna campus. Fictional scenario, not an official WU product.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE live classroom showdown: fast, loud on the beamer, clear on the phone, every player for themselves
+   IDEA the WU campus as a game board: every connected device belongs to whoever answered last, so devices change hands live
+   PICTURE the illustrated Campus WU panorama on the beamer with devices ringed in their owner's colour; on phones a dark ops console
+   COLOUR one colour per player (16 deep tones that carry white text), lamp yellow for points, amber for "blocked", scanner blue for neutral
+   TYPE Manrope 800 for names, numbers and timers; Manrope 500-700 for text; JetBrains Mono for device readouts
+   LAYOUT phone: status bar, target card with three answers, your devices; beamer 1920x1080 canvas scaled to fit: map left, live ranking right */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ===== phone ===== */
+body.pl{background:#0B1220;color:#EAF1F8}
+.pw{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;padding:14px 16px calc(22px + env(safe-area-inset-bottom))}
+.kick{margin:0;color:#7CC8E6;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.pl h1{font-size:clamp(34px,10vw,44px);line-height:1.04;letter-spacing:-.02em;margin:2px 0 4px;font-weight:800}
+.pl h2{font-size:24px;line-height:1.2;margin:0;font-weight:800}
+.pl p{margin:0}
+.mut{color:#9FB0C6}
+.fine{font-size:13px;color:#8A9BB2}
+.fine a,.pl a{color:#7CC8E6}
+.card{background:#131C2E;border:1px solid #26324A;border-radius:18px;padding:16px}
+.stack{display:grid;gap:12px}
+.field{display:grid;gap:6px;font-weight:700}
+.field input{min-height:56px;border-radius:14px;border:2px solid #33415C;background:#0E1626;padding:0 14px;font-size:19px;font-weight:700;color:#FFFFFF;outline:none}
+.field input:focus{border-color:#1594C0}
+.btn{min-height:54px;border-radius:14px;border:0;background:#FFFFFF;color:#0B1220;font-weight:800;font-size:17px;padding:0 22px;cursor:pointer}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:#EAF1F8;border:2px solid #33415C}
+.btn:focus-visible,.opt:focus-visible,.field input:focus-visible,.lnk:focus-visible{outline:3px solid #7CC8E6;outline-offset:2px}
+.err{color:#FFB020;font-weight:700;font-size:14px;min-height:1.4em}
+.av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:24px;color:#FFFFFF;background:var(--c);flex:none;letter-spacing:-.02em}
+.av.sm{width:30px;height:30px;font-size:12px}
+.row{display:flex;align-items:center;gap:12px}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
+.how li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;counter-increment:s;color:#C9D6E6}
+.how li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:#1A2540;color:#7CC8E6;font-weight:800;display:grid;place-items:center}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ptime{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ptime.hot{color:#FFB020}
+.pstat{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pchip{background:#131C2E;border:1px solid #26324A;border-radius:999px;padding:5px 12px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pchip.me{background:var(--c);border-color:transparent;color:#FFFFFF}
+.pchip.pts{background:#FFD84A;color:#0B1220;border-color:transparent}
+.lead{display:flex;align-items:center;gap:8px;font-size:14px;color:#9FB0C6;min-height:30px}
+.lead b{color:#EAF1F8}
+.double{background:#FFD84A;color:#0B1220;border-radius:12px;padding:7px 12px;font-weight:800;text-align:center}
+.tgt{display:flex;align-items:center;gap:12px}
+.tic{width:66px;height:66px;border-radius:16px;background:#FFFFFF;display:grid;place-items:center;flex:none;position:relative;border:4px solid var(--oc,#9AA6B2)}
+.tic svg{width:52px;height:52px}
+.tic.scan::after{content:"";position:absolute;inset:-9px;border-radius:22px;border:3px solid #7CC8E6;animation:scanp .55s ease-out both}
+@keyframes scanp{from{opacity:1;transform:scale(.85)}to{opacity:0;transform:scale(1.15)}}
+.tgt small{display:block;color:#9FB0C6;font-weight:700;font-size:13px}
+.tgt b{display:block;font-size:20px;line-height:1.2}
+.owner{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#C9D6E6;margin-top:2px}
+.owner i{width:12px;height:12px;border-radius:50%;background:var(--oc,#9AA6B2);flex:none}
+.type{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px}
+.type.hack{background:#3A1620;color:#FF9AA3}
+.type.patch{background:#10283A;color:#8FD3F2}
+.type.intel{background:#2E2A12;color:#FFD84A}
+.type.rev{background:#FFB020;color:#0B1220;margin-left:6px}
+.q{font-size:19px;font-weight:800;line-height:1.35}
+.tbar{height:6px;border-radius:99px;background:#1A2540;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--c);transform-origin:left;animation:tbar 10s linear forwards}
+@keyframes tbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.opts{display:grid;gap:10px}
+.opt{position:relative;display:grid;gap:2px;text-align:left;min-height:62px;padding:12px 14px;border-radius:14px;border:2px solid #33415C;background:#0E1626;cursor:pointer;color:#EAF1F8;overflow:hidden}
+.opt .k{font-size:13px;font-weight:700;color:#9FB0C6}
+.opt .v{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.35}
+.opt.txt .v{font-family:inherit;font-size:16px;font-weight:700}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:#3DDC97}
+.opt.right::before{content:"";position:absolute;inset:0;background:#3DDC97;opacity:.16}
+.opt.wrong{border-color:#FFB020}
+.opt.wrong::before{content:"";position:absolute;inset:0;background:#FFB020;opacity:.12}
+.fb{border-radius:14px;padding:12px 14px;font-weight:700}
+.fb.ok{background:#0F3D2E;color:#D3F9E5;border:1px solid #1E6B4F}
+.fb.ok b{color:#3DDC97}
+.fb.no{background:#2E2410;color:#FFE2A6;border:1px solid #5A4618}
+.fb b{font-size:20px;display:block}
+.fb p{font-weight:500;margin-top:4px}
+.mine{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px}
+.mine .m{width:40px;height:40px;border-radius:10px;background:#FFFFFF;display:grid;place-items:center;border:3px solid var(--c)}
+.mine .m svg{width:30px;height:30px}
+.alert{background:#FFB020;color:#0B1220;border-radius:12px;padding:10px 12px;font-weight:800;animation:drop .3s ease-out}
+@keyframes drop{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+.big{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cd{font-size:120px;font-weight:800;text-align:center;line-height:1;margin:40px 0 8px;font-variant-numeric:tabular-nums}
+.pod{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pod li{display:flex;align-items:center;gap:10px;font-weight:700}
+.pod li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.pod .n{width:24px;color:#9FB0C6;font-weight:800}
+.lnks{display:flex;flex-wrap:wrap;gap:8px}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #33415C;color:#EAF1F8;text-decoration:none;font-weight:700}
+.live-dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#9FB0C6}
+.live-dot i{width:8px;height:8px;border-radius:50%;background:#3DDC97}
+.live-dot.off i{background:#FFB020}
+.demo{background:#2E2A12;color:#FFE7A0;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.refs{font-size:12.5px;color:#8A9BB2;padding-left:18px;margin:0}
+.refs li{margin-bottom:6px;overflow-wrap:anywhere}
+
+/* ===== beamer ===== */
+body.ho{background:#0B1220;overflow:hidden;color:#101418}
+.hc{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#F3F6F8;overflow:hidden}
+.hc .kick{color:#0D6E95;font-size:20px}
+.htop{position:absolute;left:0;top:0;right:0;height:112px;display:flex;align-items:center;gap:24px;padding:0 32px;background:#FFFFFF;border-bottom:2px solid #D3DEE6}
+.hbrand{display:grid;line-height:1.1}
+.hbrand b{font-size:34px;font-weight:800;letter-spacing:-.01em}
+.hbrand span{font-size:18px;font-weight:700;color:#56606B}
+.htimer{margin-left:auto;font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;min-width:220px;text-align:center}
+.htimer.hot{color:#C2410C;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.hmeta{margin-left:auto;display:grid;justify-items:end;font-size:20px;font-weight:700;color:#56606B;gap:4px}
+.hmeta b{color:#101418}
+.hmap{position:absolute;left:24px;top:132px;width:1380px;height:920px;border-radius:24px;overflow:hidden;background:#BFE5F6;box-shadow:0 2px 0 #D3DEE6}
+.hmap svg{display:block;width:100%;height:100%}
+.hd{transition:opacity .3s}
+.hd-burst{transform-box:fill-box;transform-origin:center;opacity:0}
+.hd.go .hd-burst{animation:burst .9s ease-out}
+@keyframes burst{from{opacity:.9;transform:scale(.8)}to{opacity:0;transform:scale(2.6)}}
+.hd-tag{transition:opacity .3s}
+.hboard{position:absolute;left:1428px;top:132px;width:468px;height:920px;background:#FFFFFF;border-radius:24px;padding:22px 22px 0;box-shadow:0 2px 0 #D3DEE6;overflow:hidden}
+.hboard h2{margin:0 0 14px;font-size:28px;font-weight:800}
+.hrows{position:relative;height:592px}
+.hfeed-h{margin:10px 0 10px;font-size:22px;font-weight:800}
+.hfeed{display:grid;gap:8px}
+.hfeed-e{margin:0;color:#56606B;font-size:18px}
+.hmini svg{width:92px;height:92px;display:block;border-radius:10px;box-shadow:0 0 0 2px #D3DEE6}
+.hrow{position:absolute;left:0;right:0;top:0;height:66px;display:flex;align-items:center;gap:14px;padding:0 14px;border-radius:16px;background:#F3F6F8;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.hrow .rk{width:34px;font-size:26px;font-weight:800;color:#56606B;text-align:center;font-variant-numeric:tabular-nums}
+.hrow .nm{flex:1;display:grid;line-height:1.15}
+.hrow .nm b{font-size:24px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .nm small{font-size:16px;font-weight:700;color:#56606B}
+.hrow .sc{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.hrow.top1{background:#FFF3BF}
+.hav{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#FFFFFF;font-weight:800;font-size:18px;background:var(--c);flex:none}
+.hev{display:flex;align-items:center;gap:10px;background:#F3F6F8;color:#101418;border-radius:14px;padding:8px 12px 8px 8px;font-size:18px;font-weight:600;line-height:1.3;animation:evin .35s ease-out}
+.hev .hav{width:34px;height:34px;font-size:14px}
+.hev b{font-weight:800}
+.hev .pp{color:#9C6500;font-weight:800;white-space:nowrap}
+@keyframes evin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.hbanner{position:absolute;left:50%;top:24px;transform:translateX(-50%);background:#FFD84A;color:#101418;border-radius:999px;padding:10px 28px;font-size:30px;font-weight:800;box-shadow:0 6px 20px rgba(16,20,24,.2)}
+.hcount{position:absolute;inset:0;display:grid;place-items:center;background:rgba(243,246,248,.55);font-size:300px;font-weight:800;color:#101418;letter-spacing:-.04em}
+.hcount span{animation:pop .9s ease-out both}
+@keyframes pop{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:1}}
+.hscreen{position:absolute;inset:0;background:#F3F6F8;overflow:hidden}
+.hstrip{position:absolute;left:0;right:0;bottom:0;height:300px;opacity:.9}
+.hstrip svg{width:100%;height:100%;display:block}
+.hl-qr{position:absolute;left:48px;top:48px;width:640px;background:#FFFFFF;border-radius:28px;padding:36px;box-shadow:0 10px 30px rgba(16,20,24,.1);text-align:center}
+.hl-qr svg{width:520px;height:520px;display:block;margin:10px auto 16px}
+.hl-url{font-size:30px;font-weight:800;margin:0}
+.hl-sub{font-size:22px;color:#56606B;margin:6px 0 0;font-weight:600}
+.hl-main{position:absolute;left:740px;right:48px;top:48px}
+.hl-main h1{font-size:92px;line-height:1;letter-spacing:-.03em;margin:6px 0 12px;font-weight:800}
+.hl-main .lead2{font-size:28px;color:#3B4450;margin:0 0 24px;max-width:1050px;font-weight:600}
+.hl-cnt{font-size:30px;font-weight:800;margin:0 0 12px}
+.hl-chips{display:flex;flex-wrap:wrap;gap:10px;max-height:300px;overflow:hidden;align-content:flex-start}
+.hchip{display:inline-flex;align-items:center;gap:10px;background:#FFFFFF;border-radius:999px;padding:6px 18px 6px 6px;font-size:24px;font-weight:800;box-shadow:0 2px 0 #D3DEE6;animation:evin .35s ease-out;cursor:pointer;border:0}
+.hchip .hav{width:40px;height:40px;font-size:16px}
+.hchip:hover{box-shadow:0 0 0 3px #E5484D}
+.hchip .x{color:#B4232A;font-size:18px;display:none}
+.hchip:hover .x{display:inline}
+.hl-ctrl{display:flex;align-items:center;gap:16px;margin-top:26px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#FFFFFF;border-radius:16px;padding:6px;box-shadow:0 2px 0 #D3DEE6}
+.seg button{border:0;background:transparent;border-radius:12px;padding:12px 20px;font-size:22px;font-weight:800;cursor:pointer;color:#56606B}
+.seg button[aria-pressed="true"]{background:#101418;color:#FFFFFF}
+.hbtn{border:0;border-radius:18px;padding:18px 30px;font-size:26px;font-weight:800;background:#FFFFFF;color:#101418;box-shadow:0 2px 0 #D3DEE6;cursor:pointer}
+.hbtn.go{background:#101418;color:#FFFFFF;padding:22px 44px;font-size:32px}
+.hbtn[disabled]{opacity:.45;cursor:default}
+.hbtn:focus-visible,.seg button:focus-visible,.hchip:focus-visible{outline:4px solid #1594C0;outline-offset:3px}
+.hl-hof{margin-top:28px;background:#FFFFFF;border-radius:22px;padding:18px 24px;box-shadow:0 2px 0 #D3DEE6;max-width:760px}
+.hl-hof h3{margin:0 0 8px;font-size:24px}
+.hl-hof ol{margin:0;padding-left:28px;font-size:22px;font-weight:700}
+.hl-hof li span{color:#56606B;font-weight:600}
+.hl-foot{position:absolute;left:48px;right:48px;bottom:16px;font-size:16px;color:#3B4450;font-weight:600;background:rgba(255,255,255,.92);border-radius:14px;padding:8px 14px;margin:0}
+.hmode{display:inline-flex;align-items:center;gap:8px;font-size:18px;font-weight:800}
+.hmode i{width:12px;height:12px;border-radius:50%;background:#2B8A3E}
+.hmode.demo i{background:#C2410C}
+.hmode.off i{background:#E5484D}
+.he-title{position:absolute;left:0;right:0;top:40px;text-align:center}
+.he-title h1{font-size:96px;line-height:1;margin:8px 0 6px;font-weight:800;letter-spacing:-.03em}
+.he-title p{font-size:30px;margin:0;color:#3B4450;font-weight:700}
+.podium{position:absolute;left:120px;top:300px;width:1080px;height:560px;display:flex;align-items:flex-end;justify-content:center;gap:28px}
+.pcol{width:320px;display:grid;justify-items:center;gap:10px;text-align:center}
+.pcol .hav{width:120px;height:120px;font-size:44px;box-shadow:0 8px 20px rgba(16,20,24,.18)}
+.pcol .pn{font-size:36px;font-weight:800;line-height:1.1;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcol .ps{font-size:30px;font-weight:800;color:#3B4450;font-variant-numeric:tabular-nums}
+.pblk{width:100%;border-radius:20px 20px 0 0;display:grid;place-items:center;font-size:72px;font-weight:800;color:#FFFFFF}
+.p1 .pblk{height:260px;background:#101418}
+.p2 .pblk{height:190px;background:#3B4450}
+.p3 .pblk{height:140px;background:#56606B}
+.pcol{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.p2{animation-delay:.25s}.p3{animation-delay:.5s}
+@keyframes rise{from{transform:translateY(80px);opacity:0}to{transform:none;opacity:1}}
+.he-list{position:absolute;right:60px;top:300px;width:560px;background:#FFFFFF;border-radius:24px;padding:20px 26px;box-shadow:0 2px 0 #D3DEE6}
+.he-list ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.he-list li{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
+.he-list li .n{width:38px;color:#56606B;font-weight:800}
+.he-list li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.he-stats{position:absolute;left:120px;right:660px;bottom:120px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.he-stats span{background:#FFFFFF;border-radius:999px;padding:10px 20px;font-size:22px;font-weight:700;box-shadow:0 2px 0 #D3DEE6}
+.he-ctrl{position:absolute;right:60px;bottom:40px;display:flex;gap:14px}
+.he-src{position:absolute;left:60px;bottom:40px;max-width:1100px;font-size:16px;color:#3B4450}
+.he-src summary{font-size:20px;min-height:40px}
+.he-src ol{max-height:300px;overflow:auto;background:#FFFFFF;border-radius:16px;padding:14px 14px 14px 34px;font-size:15px}
+.hbusy{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.hbusy div{max-width:1100px}
+.hbusy h1{font-size:64px;margin:0 0 16px}
+.hbusy p{font-size:28px;color:#3B4450;margin:0 0 24px}
+.fx{position:fixed;inset:0;z-index:50;pointer-events:none;width:100%;height:100%}
+.htools{position:absolute;right:24px;top:24px;display:flex;gap:10px;z-index:3}
+.htools button{border:0;border-radius:12px;padding:10px 16px;font-size:18px;font-weight:800;background:#FFFFFF;box-shadow:0 2px 0 #D3DEE6;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+<script src="live-config.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<canvas class="fx" id="fx" hidden aria-hidden="true"></canvas>
+<script>
+(async () => {
+'use strict';
+/* ---------- drawing helpers ---------- */
+const W = 1200, H = 800;
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let seed = 21;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const f1 = n => Math.round(n * 10) / 10;
+const R = (x, y, w, h, f, rx = 0, ex = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${rx}" fill="${f}" ${ex}/>`;
+const C = (x, y, r, f, ex = '') => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${f}" ${ex}/>`;
+const P = (d, f, ex = '') => `<path d="${d}" fill="${f}" ${ex}/>`;
+const L = (d, c, w = 2, ex = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
+const T = (x, y, t, size, fill = '#FFFFFF') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-size="${size}" font-weight="800" fill="${fill}">${t}</text>`;
+const SK = ['#F1C9A5', '#D9A47A', '#A86F4C', '#F6D7BD', '#8A5A3C', '#E8B98F'];
+const HR = ['#2B2B2B', '#6B4423', '#C8963E', '#1C1C1C', '#8E2F2F', '#4A3426'];
+const TOPS = ['#1594C0', '#E5484D', '#FFD84A', '#052250', '#2A9D8F', '#F4A261', '#7E6BB8', '#FFFFFF', '#33404F'];
+const BOOKS = ['#1594C0', '#E5484D', '#FFD84A', '#052250', '#2A9D8F', '#F4A261', '#7E6BB8', '#FFFFFF'];
+const pick = a => a[Math.floor(rnd() * a.length)];
+const D2B = 'M318 494 L318 456 C362 444 412 450 456 442 L456 494 Z';
+const D2F = 'M300 700 L300 492 C348 478 398 486 440 478 C456 475 466 476 476 478 L476 700 Z';
+const defs = () => `<defs>
+<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-400" x2="0" y2="640"><stop offset="0" stop-color="#62B9E8"/><stop offset=".62" stop-color="#B3E0F5"/><stop offset="1" stop-color="#EAF7FC"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DDF3FF"/><stop offset="1" stop-color="#93CDEA"/></linearGradient>
+<linearGradient id="glassIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF8FD"/><stop offset="1" stop-color="#D3E8F3"/></linearGradient>
+<linearGradient id="glassV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A5D6EF"/><stop offset="1" stop-color="#5B8FB0"/></linearGradient>
+<linearGradient id="lcDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39414B"/><stop offset="1" stop-color="#15181C"/></linearGradient>
+<linearGradient id="lcLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E4E8E6"/><stop offset=".3" stop-color="#FBFCFB"/><stop offset="1" stop-color="#EEF1EF"/></linearGradient>
+<linearGradient id="corten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AE5A2C"/><stop offset="1" stop-color="#83401F"/></linearGradient>
+<linearGradient id="cortenD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8F4623"/><stop offset="1" stop-color="#6A3318"/></linearGradient>
+<linearGradient id="d3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFCB45"/><stop offset=".5" stop-color="#F68A2D"/><stop offset="1" stop-color="#DB4335"/></linearGradient>
+<linearGradient id="plaza" gradientUnits="userSpaceOnUse" x1="0" y1="700" x2="0" y2="900"><stop offset="0" stop-color="#DCD5C9"/><stop offset="1" stop-color="#EEEAE3"/></linearGradient>
+<linearGradient id="beam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFF4B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFF4B0" stop-opacity=".12"/></linearGradient>
+<linearGradient id="sweepG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1594C0" stop-opacity="0"/><stop offset="1" stop-color="#1594C0" stop-opacity=".6"/></linearGradient>
+<clipPath id="d2b"><path d="${D2B}"/></clipPath><clipPath id="d2f"><path d="${D2F}"/></clipPath>
+</defs>`;
+const head = (x, y, sk, hr, long) => C(x, y, 6.5, sk) + P(`M${f1(x - 6.8)} ${f1(y - .5)} A6.8 6.8 0 0 1 ${f1(x + 6.8)} ${f1(y - .5)} Q${f1(x)} ${f1(y - 4.5)} ${f1(x - 6.8)} ${f1(y - .5)} Z`, hr) + (long ? R(x - 7, y - 1, 3, 10, hr, 1.5) + R(x + 4, y - 1, 3, 10, hr, 1.5) : '');
+function person(x, y, o = {}){
+ const sk = o.sk || pick(SK), hr = o.hr || pick(HR), top = o.top || pick(TOPS), legs = o.legs || pick(['#2B3542', '#33404F', '#4A5B70', '#1E2730']);
+ const long = o.long ?? rnd() < .45, bag = o.bag ?? (rnd() < .5 ? pick(['#052250', '#E5484D', '#2A9D8F', '#33404F', '#F4A261']) : '');
+ let s = `<ellipse cx="${f1(x)}" cy="${f1(y + 1)}" rx="10" ry="2.4" fill="#0B1F2A" opacity=".13"/>`;
+ s += R(x - 5.5, y - 17, 4.6, 17, legs, 2) + R(x + .9, y - 17, 4.6, 17, legs, 2);
+ if (bag) s += R(x - 11, y - 33, 6, 14, bag, 2.5);
+ s += P(`M${f1(x - 8)} ${f1(y - 15)} Q${f1(x - 8.5)} ${f1(y - 34)} ${f1(x)} ${f1(y - 34)} Q${f1(x + 8.5)} ${f1(y - 34)} ${f1(x + 8)} ${f1(y - 15)} Z`, top, top === '#FFFFFF' ? 'stroke="#C9D3DE" stroke-width="1"' : '');
+ return s + head(x, y - 40, sk, hr, long);
+}
+const seated = (x, y, o = {}) => P(`M${f1(x - 8)} ${f1(y)} Q${f1(x - 8)} ${f1(y - 15)} ${f1(x)} ${f1(y - 15)} Q${f1(x + 8)} ${f1(y - 15)} ${f1(x + 8)} ${f1(y)} Z`, o.top || pick(TOPS)) + head(x, y - 21, o.sk || pick(SK), o.hr || pick(HR), o.long ?? rnd() < .4);
+const laptop = (x, y) => R(x - 6, y - 8, 12, 8, '#C9D3DE', 1.5) + R(x - 8, y - 1, 16, 2, '#9AA6B2', 1);
+const tree = (x, y, s = 1) => `<ellipse cx="${x}" cy="${y + 1}" rx="${f1(28 * s)}" ry="${f1(4.5 * s)}" fill="#0B1F2A" opacity=".12"/>` + R(x - 3.5 * s, y - 52 * s, 7 * s, 52 * s, '#7A5A3E', 2) + C(x - 17 * s, y - 58 * s, 19 * s, '#5DA86D') + C(x + 17 * s, y - 60 * s, 21 * s, '#6DBE7D') + C(x, y - 78 * s, 25 * s, '#7CC98B') + C(x - 3 * s, y - 62 * s, 17 * s, '#6DBE7D') + C(x + 8 * s, y - 88 * s, 10 * s, '#96D8A3', 'opacity=".85"');
+const lamp = (x, y, h) => L(`M${x} ${y} V${y - h}`, '#4A5563', 3.2) + R(x - 10, y - h - 4, 20, 5, '#4A5563', 2.5) + R(x - 7, y - h + 1, 14, 2.5, '#FFF3B8', 1.2) + `<ellipse cx="${x}" cy="${y + 1}" rx="7" ry="1.8" fill="#0B1F2A" opacity=".15"/>`;
+const bench = (x, y, w) => R(x, y - 12, w, 4, '#A9805A', 2) + R(x, y - 21, w, 4, '#A9805A', 2) + R(x + 4, y - 8, 3, 8, '#4A5563') + R(x + w - 7, y - 8, 3, 8, '#4A5563');
+const bike = (x, y, c) => `<g fill="none" stroke="#33404F" stroke-width="1.8">${C(x - 10, y - 8, 8, 'none')}${C(x + 12, y - 8, 8, 'none')}</g>` + L(`M${x - 10} ${y - 8} L${x - 2} ${y - 20} L${x + 9} ${y - 20} L${x + 12} ${y - 8} M${x - 2} ${y - 20} L${x + 1} ${y - 8} L${x - 10} ${y - 8} M${x + 9} ${y - 20} L${x + 8} ${y - 25} H${x + 13} M${x - 4} ${y - 23} H${x + 1}`, c, 2);
+const cloud = (x, y, s, dur, delay) => `<g class="drift" style="animation-duration:${dur}s;animation-delay:${delay}s"><ellipse cx="${f1(x + 34 * s)}" cy="${f1(y + 13 * s)}" rx="${f1(38 * s)}" ry="${f1(5 * s)}" fill="#D7ECF6"/><g fill="#FFFFFF">${C(x, y, 16 * s, '#FFFFFF')}${C(x + 21 * s, y - 12 * s, 22 * s, '#FFFFFF')}${C(x + 47 * s, y - 5 * s, 18 * s, '#FFFFFF')}${C(x + 67 * s, y + 3 * s, 12 * s, '#FFFFFF')}${R(x, y, 67 * s, 15 * s, '#FFFFFF', f1(7 * s))}</g></g>`;
+
+function riesenrad(cx, cy, r){
+ const steel = '#6E8597', still = RM.matches;
+ const spin = (to, dur) => still ? '' : `<animateTransform attributeName="transform" type="rotate" from="0" to="${to}" dur="${dur}s" repeatCount="indefinite"/>`;
+ let wheel = `<circle r="${r}" fill="none" stroke="${steel}" stroke-width="3.2"/><circle r="${r - 8}" fill="none" stroke="${steel}" stroke-width="1.8"/>`;
+ for (let i = 0; i < 60; i++) { const a0 = i * Math.PI / 30, a1 = (i + .5) * Math.PI / 30; wheel += L(`M${f1((r - 8) * Math.cos(a0))} ${f1((r - 8) * Math.sin(a0))} L${f1(r * Math.cos(a1))} ${f1(r * Math.sin(a1))}`, steel, 1); }
+ for (let i = 0; i < 30; i++) { const a = i * Math.PI / 15; wheel += L(`M${f1(7 * Math.cos(a))} ${f1(7 * Math.sin(a))} L${f1((r - 8) * Math.cos(a + .06))} ${f1((r - 8) * Math.sin(a + .06))}`, steel, .9, 'opacity=".8"'); }
+ for (let k = 0; k < 15; k++) {
+  const a = k * 2 * Math.PI / 15;
+  wheel += `<g transform="translate(${f1(r * Math.cos(a))} ${f1(r * Math.sin(a))})"><g>${spin(-360, 240)}${L('M0 0 V5', steel, 1.4)}${R(-8, 5, 16, 12, '#C8413B', 3)}${R(-6, 7.5, 5, 4.5, '#F7E9DA', 1)}${R(1, 7.5, 5, 4.5, '#F7E9DA', 1)}</g></g>`;
+ }
+ const legs = L(`M${cx} ${cy} L${cx - 58} 640 M${cx} ${cy} L${cx + 58} 640`, steel, 4) + L(`M${cx - 31} ${cy + 190} H${cx + 31} M${cx - 44} ${cy + 268} H${cx + 44}`, steel, 2.4) + L(`M${cx - 31} ${cy + 190} L${cx + 44} ${cy + 268} M${cx + 31} ${cy + 190} L${cx - 44} ${cy + 268}`, steel, 1.4);
+ return `<g opacity=".88"><g transform="translate(${cx} ${cy})"><g>${spin(360, 240)}${wheel}</g></g>${legs}${C(cx, cy, 8, steel)}${C(cx, cy, 3.5, '#E3ECF2')}</g>`;
+}
+function treeline(){
+ let s = '';
+ const far = ['#A9D6B6', '#9CCEAA', '#B3DCBF'], near = ['#7DBB8E', '#6FB081', '#89C59A'];
+ for (let i = 0; i < 100; i++) s += C(-1200 + i * 37, 590 - (i % 3) * 8, 24 + (i * 7 % 4) * 6, far[i % 3]);
+ s += R(-1200, 588, 3600, 120, '#A3D2B0');
+ for (let i = 0; i < 112; i++) s += C(-1190 + i * 33, 628 - (i % 2) * 7, 20 + (i * 5 % 4) * 5, near[i % 3]);
+ return s + R(-1200, 628, 3600, 80, '#76B588');
+}
+function d1(){
+ let s = P('M34 700 V330 L268 322 V700 Z', 'url(#cortenD)') + P('M268 322 L280 328 V700 H268 Z', '#5A2A13');
+ for (let x = 40; x < 266; x += 13) s += R(x, 326, 1.6, 96, '#5A2A13', 0, 'opacity=".4"');
+ for (const y of [356, 380, 404]) { s += R(42, y, 218, 12, '#3B2418', 2); for (let k = 0; k < 6; k++) if (rnd() < .3) s += R(46 + k * 36, y + 2, 22, 8, '#FFE29A', 1, 'opacity=".85"'); }
+ return s + R(44, 334, 30, 16, '#1E1611', 3) + T(59, 346, 'D1', 11);
+}
+function d4(){
+ const tower = (x0, x1, yl, yr, face, side, skip) => {
+  let t = P(`M${x0} 700 L${x0} ${yl} L${x1} ${yr} L${x1} 700 Z`, face) + P(`M${x1} ${yr} L${x1 + 10} ${yr + 5} L${x1 + 10} 700 L${x1} 700 Z`, side);
+  const top = Math.max(yl, yr);
+  for (let r = 0; r < 8; r++) {
+   const y = top + skip + r * 18; if (y > 452) break;
+   let x = x0 + 4 + ((r * 5) % 3) * 5;
+   while (x < x1 - 10) { const w = [9, 15, 21][Math.floor(rnd() * 3)]; if (x + w > x1 - 5) break; t += P(`M${f1(x)} ${y + 9} L${f1(x + 3)} ${y} L${f1(x + w + 3)} ${y} L${f1(x + w)} ${y + 9} Z`, '#4E6276') + L(`M${f1(x + 4.5)} ${y + 2.2} H${f1(x + w + 1)}`, '#A9C2D6', 1, 'opacity=".6"'); x += w + 5 + Math.floor(rnd() * 5); }
+  }
+  return t;
+ };
+ return tower(844, 896, 334, 318, '#EEEBE5', '#D2CDC5', 12) + tower(906, 958, 298, 310, '#E7E3DC', '#CCC7BE', 30) + tower(968, 1022, 340, 326, '#F2EFEA', '#D6D1C9', 12) + R(917, 314, 30, 16, '#1E2228', 3) + T(932, 326, 'D4', 11);
+}
+function tc(){
+ let s = P('M-8 700 V418 L310 408 V700 Z', 'url(#corten)');
+ for (let i = 0; i < 60; i++) s += R(-4 + rnd() * 300, 424 + rnd() * 270, 6 + rnd() * 18, 2 + rnd() * 4, rnd() < .5 ? '#B8642F' : '#6E3218', 1, 'opacity=".42"');
+ for (let y = 446; y < 700; y += 30) s += R(-8, y, 318, 1.6, '#6E3218', 0, 'opacity=".45"');
+ s += P('M-8 418 L310 408 L310 415 L-8 425 Z', '#6A3016');
+ // lecture hall, cut open
+ s += P('M16 438 L216 431 L218 570 L18 574 Z', '#F7F2EA', 'stroke="#5A2810" stroke-width="5" stroke-linejoin="round"');
+ s += L('M54 446 H86 M124 444 H134', '#FFF0B0', 3);
+ s += R(28, 456, 74, 48, '#FFFFFF', 2, 'stroke="#CFC7BC" stroke-width="2"') + R(36, 464, 40, 5, '#1594C0', 2) + R(38, 478, 9, 18, '#7CC8E6', 1) + R(51, 472, 9, 24, '#1594C0', 1) + R(64, 466, 9, 30, '#052250', 1) + R(80, 476, 16, 3, '#C9C2B8', 1.5) + R(80, 484, 12, 3, '#C9C2B8', 1.5);
+ s += P('M150 462 L102 462 L102 500 Z', 'url(#beam)') + L('M156 434 V448', '#7A8798', 2.4);
+ s += person(112, 568, {top:'#052250', legs:'#2B3542', bag:'', long:false});
+ for (let i = 0; i < 4; i++) { const y = 564 - i * 22; s += R(124 + i * 6, y, 90 - i * 6, 4, '#CFC6BA', 1); for (let x = 138 + i * 8; x < 210; x += 17) s += R(x - 7, y - 12, 14, 12, '#1594C0', 4) + head(x, y - 18, pick(SK), pick(HR), rnd() < .4); }
+ // seminar room, cut open
+ s += P('M16 594 L152 592 L154 694 L18 696 Z', '#F7F2EA', 'stroke="#5A2810" stroke-width="5" stroke-linejoin="round"');
+ s += R(26, 606, 46, 28, '#FFFFFF', 2, 'stroke="#D5CEC4" stroke-width="1.5"') + L('M32 614 H56 M32 622 H64', '#1594C0', 2);
+ s += R(118, 620, 30, 74, '#6B7A8C', 2) + R(123, 626, 20, 22, 'url(#glass)', 1) + R(142, 656, 3, 9, '#D5DEE7', 1);
+ s += seated(42, 664, {}) + seated(76, 664, {}) + R(26, 664, 72, 5, '#A9805A', 2) + R(30, 669, 3, 23, '#8B6B4A') + R(91, 669, 3, 23, '#8B6B4A') + laptop(42, 664) + laptop(76, 664);
+ // entrance with canopy and sign
+ s += R(184, 612, 98, 88, '#2B211C', 4) + R(190, 618, 41, 82, 'url(#glass)', 1) + R(235, 618, 41, 82, 'url(#glass)', 1) + R(176, 600, 114, 12, '#5A2810', 3);
+ return s + R(205, 576, 56, 20, '#1E1611', 4) + T(233, 591, 'TC', 13);
+}
+function lc(){
+ let s = '';
+ const lx = y => 450 + (y - 308) / 392 * 20;
+ // light part with sloping walls and slanted window bands
+ s += P('M470 700 L450 308 L662 360 L666 700 Z', 'url(#lcLight)') + P('M470 700 L450 308 L463 311 L483 700 Z', '#D8DCDA');
+ for (let i = 0; i < 5; i++) { const y = 332 + i * 48; s += P(`M${f1(lx(y) + 16)} ${y} L656 ${y + 50} L656 ${y + 63} L${f1(lx(y + 13) + 16)} ${y + 13} Z`, '#37424F') + L(`M${f1(lx(y) + 20)} ${y + 3} L652 ${y + 52}`, '#8AA0B4', 1.2, 'opacity=".7"'); }
+ // glazed entrance hall with lockers, ramp and the print corner
+ s += P('M473 598 L663 604 L665 700 L476 700 Z', 'url(#glassIn)');
+ s += P('M548 700 L590 646 L664 646 L664 652 L594 652 L556 700 Z', '#C9D8E4');
+ for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) s += R(486 + c * 15, 624 + r * 25, 14, 24, (c + r) % 2 ? '#7FA7C9' : '#6E98BD', 1.5) + R(490 + c * 15, 628 + r * 25, 6, 3, '#DDE9F3', 1);
+ s += R(590, 680, 56, 4, '#A9805A', 2) + R(594, 684, 3, 16, '#8B6B4A') + R(639, 684, 3, 16, '#8B6B4A') + person(654, 700, {bag:'#052250'}) + person(566, 700, {});
+ for (const x of [497, 521, 545, 569, 593, 617, 641]) s += L(`M${x} ${f1(598 + (x - 473) * .03)} V700`, '#FFFFFF', 1.8, 'opacity=".85"');
+ s += L('M473 598 L663 604', '#2B3542', 3);
+ // dark part with the cantilevered roof; its sweeping glass front is the "monitor"
+ s += P('M402 212 L798 172 L842 266 L842 700 L668 700 L660 360 L424 302 Z', 'url(#lcDark)');
+ s += P('M450 308 L660 360 L662 378 L452 328 Z', '#0B0D10', 'opacity=".26"');
+ s += L('M402 212 L798 172', '#5B6572', 2) + L('M798 172 L842 266', '#4A535F', 2);
+ s += P('M414 224 L604 206 L610 296 L432 296 Z', 'url(#glass)');
+ for (const sy of [252, 276]) { let x = 446; while (x < 594) { const bw = 4 + Math.floor(rnd() * 5), bh = 9 + Math.floor(rnd() * 7); s += R(x, sy - bh, bw, bh, pick(BOOKS), 1); x += bw + 1.5; } s += R(442, sy, 158, 2.4, '#5C6B7E'); }
+ s += seated(466, 292, {}) + seated(498, 292, {}) + seated(574, 292, {}) + R(446, 290, 154, 3.5, '#A9805A', 1.5) + laptop(498, 290) + laptop(574, 290);
+ s += P('M432 296 L470 225 L494 223 L456 296 Z', '#FFFFFF', 'opacity=".22"') + L('M462 220 L470 296 M512 215 L520 296 M562 210 L568 296', '#2B3542', 2.2) + L('M414 224 L604 206 L610 296 L432 296 Z', '#0E1114', 3);
+ for (let r = 0; r < 7; r++) { const y = 392 + r * 42; for (let c = 0; c < 4; c++) { const x = 700 + c * 34 + (r % 2) * 14; if (x > 812) continue; s += P(`M${x} ${y} L${x + 22} ${y - 4} L${x + 22} ${y + 6} L${x} ${y + 10} Z`, '#4C6276') + L(`M${x + 2} ${y + 2} L${x + 20} ${y - 1.5}`, '#8FB0C8', 1, 'opacity=".7"'); } }
+ // the glass "vein" between both parts, crossed by walkways
+ s += P('M671 700 L664 362 L686 354 L692 700 Z', 'url(#glassV)');
+ for (const y of [420, 488, 556, 624]) s += L(`M667 ${y} H690`, '#EAF2F7', 2.4);
+ return s + T(752, 238, 'LC', 30);
+}
+function d2(){
+ const stripes = (y0, y1) => { let t = ''; for (let y = y0; y < y1; y += 14) t += L(`M280 ${y} C320 ${y - 6} 360 ${y + 6} 400 ${y} S480 ${y + 6} 520 ${y}`, '#1B1F24', 6.5); return t; };
+ let s = P(D2B, '#F4F5F6') + `<g clip-path="url(#d2b)">${stripes(440, 500)}</g>` + P(D2F, '#F4F5F6') + `<g clip-path="url(#d2f)">${stripes(472, 712)}</g>`;
+ s += R(330, 500, 72, 20, '#1B1F24', 4) + T(366, 514, 'D2 · SC', 12);
+ s += R(306, 622, 44, 78, '#1B1F24', 3) + R(311, 627, 34, 73, 'url(#glass)', 1) + R(340, 658, 2.5, 10, '#D5DEE7', 1);
+ // Student Center, cut open
+ s += P('M358 586 L470 582 L472 700 L360 700 Z', '#EEF3F7', 'stroke="#1B1F24" stroke-width="5" stroke-linejoin="round"');
+ s += R(364, 590, 102, 3, '#DCE5EC') + R(432, 624, 30, 76, '#1E5C8A', 3) + R(436, 630, 16, 36, '#BFE6F7', 1.5);
+ return s + seated(376, 676, {}) + seated(408, 676, {}) + R(366, 676, 56, 4, '#A9805A', 2) + R(370, 680, 3, 20, '#8B6B4A') + R(415, 680, 3, 20, '#8B6B4A') + laptop(376, 676) + R(402, 670, 8, 6, '#FFFFFF', 1.5);
+}
+function d3(){
+ let s = P('M836 700 V476 Q836 446 866 446 H998 Q1028 446 1028 476 V700 Z', 'url(#d3)');
+ for (const y of [472, 522, 572]) s += R(846, y, 172, 26, '#3A556E', 4) + R(850, y + 3, 164, 2, '#8FB3CC', 1, 'opacity=".55"');
+ // untreated white-fir planks, vertical and horizontal, meant to recall the trees of the Prater
+ let x = 842;
+ while (x < 1020) { const w = 3 + rnd() * 2.5, top = 452 + rnd() * 26; s += R(x, top, w, 700 - top, '#F2E7D1', 1.5, 'opacity=".95"'); x += w + 3 + rnd() * 7; }
+ for (const [y, x0, x1] of [[506, 840, 930], [556, 900, 1024], [606, 840, 990]]) s += R(x0, y, x1 - x0, 4, '#F2E7D1', 2);
+ s += P('M842 446 H1022 V440 Q1022 436 1018 436 H846 Q842 436 842 440 Z', '#D9CCB2');
+ s += R(866, 410, 46, 28, '#C3CDD7', 4, 'stroke="#8C96A2" stroke-width="1.5"');
+ // five beehives live on the D3 roof
+ for (let i = 0; i < 5; i++) { const bx = 950 + i * 14; s += R(bx, 425, 11, 6, '#FFE7A3', 1.5) + R(bx, 431, 11, 6, '#FFD978', 1.5) + R(bx - 1, 422, 13, 3.5, '#C99A5B', 1.2) + R(bx + 4, 434.5, 3, 1.5, '#7A5A3E', .5); }
+ s += R(902, 636, 66, 64, '#2F3B4A', 6) + R(908, 642, 26, 58, 'url(#glass)', 2) + R(936, 642, 26, 58, 'url(#glass)', 2);
+ return s + R(902, 610, 66, 20, '#1E2228', 4) + T(935, 624, 'D3 · AD', 12);
+}
+function ea(){
+ let s = R(1038, 322, 150, 378, '#E1EBF1') + P('M1188 322 L1200 328 V700 H1188 Z', '#B9CAD6');
+ const pal = ['#BFE3F5', '#9FD2EC', '#E9F2F7', '#83B9D8', '#D6E5EE', '#F4F8FA'], green = ['#A8D7BE', '#93CBAE'];
+ for (let r = 0; r < 7; r++) for (let c = 0; c < 6; c++) s += R(1040 + c * 24.6, 324 + r * 54, 22.6, 51, r >= 5 && rnd() < .5 ? pick(green) : pick(pal), 1);
+ s += P('M1040 324 L1090 324 L1040 396 Z', '#FFFFFF', 'opacity=".28"') + P('M1120 432 L1186 432 L1186 470 L1150 540 Z', '#FFFFFF', 'opacity=".18"');
+ // rooftop restaurant
+ s += R(1046, 284, 134, 7, '#C9D6DF', 3) + R(1054, 291, 118, 31, 'url(#glass)', 2) + seated(1080, 322, {}) + seated(1120, 322, {}) + seated(1150, 322, {}) + L('M1040 322 H1186', '#AEBFCB', 2);
+ s += R(1090, 652, 48, 48, '#2F3B4A', 3) + R(1095, 657, 18, 43, 'url(#glass)', 1) + R(1115, 657, 18, 43, 'url(#glass)', 1);
+ return s + R(1098, 334, 30, 16, '#1E2228', 3) + T(1113, 346, 'EA', 11);
+}
+function plaza(){
+ let s = R(-1200, 700, 3600, 900, 'url(#plaza)');
+ for (let x0 = -1200; x0 <= 2400; x0 += 60) s += L(`M${x0} 700 L${f1(x0 + (x0 - 600) * 4.5)} 1600`, '#CEC6B9', 1.1);
+ for (const y of [712, 728, 750, 780, 820, 872, 940]) s += R(-1200, y, 3600, 1.1, '#CEC6B9');
+ return s + R(-1200, 700, 3600, 6, '#0B1F2A', 0, 'opacity=".08"');
+}
+function foreground(){
+ let s = tree(-70, 778, 1.25) + tree(-260, 772, 1.1) + tree(1270, 778, 1.25) + tree(1460, 772, 1.1) + tree(772, 782, 1.15);
+ s += lamp(168, 766, 150) + lamp(826, 774, 160) + lamp(1032, 792, 196) + R(1030, 606, 4, 14, '#4A5563', 1);
+ s += bench(520, 772, 64) + seated(538, 760, {}) + seated(568, 760, {}) + bike(318, 780, '#E5484D') + bike(350, 782, '#1594C0') + bike(382, 780, '#2A9D8F') + L('M302 782 H400', '#8C96A2', 2);
+ for (const [x, y] of [[112, 792], [134, 788], [236, 794], [452, 790], [676, 794], [700, 789], [880, 792], [960, 786], [1108, 793], [1146, 789], [-160, 790], [1340, 792]]) s += person(x, y);
+ s += `<g class="walk" style="animation-duration:110s;animation-delay:-30s"><g class="bob">${person(0, 797, {bag:'#052250'})}${person(20, 795, {})}</g></g>`;
+ return s + `<g class="walk back" style="animation-duration:140s;animation-delay:-70s"><g class="bob">${person(0, 799, {})}</g></g>`;
+}
+function campus(){
+ seed = 21;
+ let s = defs() + R(-1200, -1200, 3600, 1860, 'url(#sky)');
+ s += C(170, 118, 62, '#FFFFFF', 'opacity=".35"') + C(170, 118, 40, '#FFE9A0') + C(170, 118, 31, '#FFD95A');
+ s += cloud(300, 92, 1.1, 70, -10) + cloud(610, 58, .8, 90, -40) + cloud(1060, 140, .9, 80, -25) + cloud(-260, 120, 1, 75, 0) + cloud(1380, 70, 1, 85, -50) + cloud(800, 120, .55, 60, -5);
+ s += L('M706 150 q6 -6 12 0 q6 -6 12 0', '#5C6B7E', 1.6) + L('M736 136 q5 -5 10 0 q5 -5 10 0', '#5C6B7E', 1.4) + L('M262 210 q5 -5 10 0 q5 -5 10 0', '#5C6B7E', 1.4);
+ s += P('M-1200 610 C-900 570 -600 596 -300 580 C0 566 300 598 600 584 C900 570 1100 594 1400 578 C1700 562 2000 590 2400 580 V700 H-1200 Z', '#CFE7DC');
+ s += riesenrad(905, 250, 92) + treeline() + d4() + d1() + tc() + lc() + d2() + d3() + ea() + plaza() + foreground();
+ return s;
+}
+
+
+const IC = {
+ projector:'<path d="M0 -22 V-12" stroke="#7A8798" stroke-width="3"/><rect x="-20" y="-12" width="40" height="18" rx="5" fill="#E9EDF1" stroke="#8C96A2" stroke-width="2"/><circle cx="-10" cy="-3" r="6" fill="#1E2730"/><circle cx="-10" cy="-3" r="2.4" fill="#FFF4B0"/><rect x="2" y="-6" width="12" height="3" rx="1.5" fill="#8C96A2"/>',
+ co2:'<rect x="-14" y="-14" width="28" height="28" rx="7" fill="#FFFFFF" stroke="#AEB6C1" stroke-width="2"/><rect x="-8" y="-8" width="16" height="7" rx="2" fill="#1E2730"/><circle cx="-5" cy="6" r="2" fill="#FFD84A"/><circle cx="0" cy="6" r="2" fill="#7CC8E6"/><circle cx="5" cy="6" r="2" fill="#7CC8E6"/>',
+ locker:'<rect x="-12" y="-16" width="24" height="32" rx="4" fill="#33404F"/><rect x="-8" y="-12" width="16" height="7" rx="1.5" fill="#7CC8E6"/><g fill="#9FB3C8"><circle cx="-5" cy="1" r="1.7"/><circle cx="0" cy="1" r="1.7"/><circle cx="5" cy="1" r="1.7"/><circle cx="-5" cy="6" r="1.7"/><circle cx="0" cy="6" r="1.7"/><circle cx="5" cy="6" r="1.7"/><circle cx="0" cy="11" r="1.7"/></g>',
+ printer:'<rect x="-14" y="-18" width="28" height="12" rx="2" fill="#FFFFFF" stroke="#AEB6C1" stroke-width="1.5"/><rect x="-21" y="-9" width="42" height="20" rx="5" fill="#E9EDF1" stroke="#8C96A2" stroke-width="2"/><rect x="-13" y="7" width="26" height="9" rx="1.5" fill="#FFFFFF" stroke="#AEB6C1" stroke-width="1.5"/><rect x="8" y="-4" width="8" height="5" rx="1" fill="#7CC8E6"/>',
+ booking:'<rect x="-17" y="-13" width="34" height="26" rx="4" fill="#1E2730"/><rect x="-14" y="-10" width="28" height="6" rx="1.5" fill="#FFD84A"/><rect x="-14" y="-1" width="20" height="3" rx="1.5" fill="#9FB3C8"/><rect x="-14" y="5" width="14" height="3" rx="1.5" fill="#9FB3C8"/>',
+ cctv:'<path d="M-16 -18 H4 V-13 H-16 Z" fill="#8C96A2"/><path d="M-4 -13 V-8" stroke="#8C96A2" stroke-width="4"/><g transform="rotate(14)"><rect x="-18" y="-10" width="32" height="16" rx="6" fill="#FFFFFF" stroke="#8C96A2" stroke-width="2"/><circle cx="14" cy="-2" r="5.5" fill="#1E2730"/><circle cx="15" cy="-3" r="1.8" fill="#7CC8E6"/></g>',
+ reader:'<rect x="-12" y="-18" width="24" height="36" rx="5" fill="#33404F"/><path d="M-5 -5 A7 7 0 0 1 5 -5 M-8.5 -9.5 A12 12 0 0 1 8.5 -9.5" stroke="#7CC8E6" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="0" cy="-1" r="1.8" fill="#7CC8E6"/><rect x="-6" y="8" width="12" height="4" rx="2" fill="#FFD84A"/>',
+ wifi:'<path d="M0 -24 V-13" stroke="#8C96A2" stroke-width="3"/><ellipse cx="0" cy="-8" rx="18" ry="7" fill="#FFFFFF" stroke="#AEB6C1" stroke-width="2"/><circle cx="0" cy="-8" r="2" fill="#7CC8E6"/><path d="M-10 6 A13 13 0 0 1 10 6 M-5 11 A6 6 0 0 1 5 11" stroke="#1594C0" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+ vending:'<rect x="-13" y="-19" width="26" height="38" rx="3.5" fill="#1E5C8A"/><rect x="-9.5" y="-15" width="13" height="24" rx="1.5" fill="#BFE6F7"/><g fill="#E5484D"><rect x="-8" y="-13" width="4" height="7" rx="1.2"/><rect x="-2.5" y="-13" width="4" height="7" rx="1.2"/></g><g fill="#FFD84A"><rect x="-8" y="-3" width="4" height="7" rx="1.2"/><rect x="-2.5" y="-3" width="4" height="7" rx="1.2"/></g><rect x="5.5" y="-14" width="4.5" height="7" rx="1" fill="#7CC8E6"/><circle cx="7.8" cy="-2" r="1.8" fill="#FFD84A"/><rect x="-9.5" y="12" width="19" height="4" rx="1.5" fill="#0E3A5A"/>',
+ hvac:'<rect x="-19" y="-13" width="38" height="26" rx="4" fill="#C9D3DE" stroke="#8C96A2" stroke-width="2"/><circle cx="-5" cy="0" r="8.5" fill="#33404F"/><path d="M-5 0 L-5 -7 M-5 0 L1 3.5 M-5 0 L-11 3.5" stroke="#9FB3C8" stroke-width="2.4" stroke-linecap="round"/><circle cx="-5" cy="0" r="2" fill="#C9D3DE"/><rect x="7" y="-7" width="8" height="3" rx="1.5" fill="#8C96A2"/><rect x="7" y="-1" width="8" height="3" rx="1.5" fill="#8C96A2"/><rect x="7" y="5" width="8" height="3" rx="1.5" fill="#7CC8E6"/>'
+};
+
+Object.assign(IC, {
+ infoscreen:'<rect x="-19" y="-17" width="38" height="26" rx="3" fill="#1E2730"/><rect x="-16" y="-14" width="32" height="20" rx="1.5" fill="#7CC8E6"/><rect x="-12" y="-11" width="15" height="3.5" rx="1.5" fill="#FFFFFF"/><rect x="-12" y="-4.5" width="22" height="2.5" rx="1.2" fill="#E3F2F9"/><rect x="-12" y="0" width="17" height="2.5" rx="1.2" fill="#E3F2F9"/><rect x="-2.5" y="9" width="5" height="7" fill="#8C96A2"/><rect x="-10" y="15.5" width="20" height="3.5" rx="1.5" fill="#8C96A2"/>',
+ bikes:'<g fill="none" stroke="#33404F" stroke-width="2.8"><circle cx="-11" cy="7" r="8"/><circle cx="11" cy="7" r="8"/></g><path d="M-11 7 L-3 -6 L8 -6 L11 7 M-3 -6 L0 7 L-11 7 M8 -6 L7 -11 H12 M-5 -9 H0" fill="none" stroke="#1594C0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 -17 a6 6 0 0 1 6 6 M13 -22 a11 11 0 0 1 11 11" stroke="#7CC8E6" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+ elevator:'<rect x="-16" y="-19" width="32" height="38" rx="4" fill="#33404F"/><rect x="-12" y="-15" width="16" height="30" rx="2" fill="#9FB3C8"/><path d="M-4 -15 V15" stroke="#33404F" stroke-width="2"/><path d="M10 -9 l-3.5 5 h7 Z" fill="#FFD84A"/><path d="M10 9 l-3.5 -5 h7 Z" fill="#7CC8E6"/>',
+ light:'<path d="M0 -19 C10 -19 14 -11 14 -6 C14 1 8 4 7 10 H-7 C-8 4 -14 1 -14 -6 C-14 -11 -10 -19 0 -19 Z" fill="#FFD84A" stroke="#C99A1E" stroke-width="2"/><path d="M-4 -5 L0 2 L4 -5" stroke="#C99A1E" stroke-width="1.8" fill="none" stroke-linejoin="round"/><rect x="-6.5" y="10" width="13" height="4.5" rx="1.5" fill="#8C96A2"/><rect x="-5" y="14.5" width="10" height="3.5" rx="1.5" fill="#6E7A88"/>',
+ speaker:'<rect x="-12" y="-18" width="24" height="36" rx="11" fill="#33404F"/><ellipse cx="0" cy="-13" rx="9" ry="3.2" fill="#7CC8E6"/><g fill="#6E7A88"><circle cx="-5" cy="-2" r="1.7"/><circle cx="0" cy="-2" r="1.7"/><circle cx="5" cy="-2" r="1.7"/><circle cx="-5" cy="4" r="1.7"/><circle cx="0" cy="4" r="1.7"/><circle cx="5" cy="4" r="1.7"/><circle cx="-2.5" cy="10" r="1.7"/><circle cx="2.5" cy="10" r="1.7"/></g>',
+ seats:'<rect x="-18" y="-19" width="22" height="15" rx="4" fill="#FFFFFF" stroke="#AEB6C1" stroke-width="2"/><circle cx="-7" cy="-11.5" r="4" fill="#1E2730"/><circle cx="-6" cy="-12.5" r="1.4" fill="#7CC8E6"/><path d="M-2 -4 L5 3" stroke="#AEB6C1" stroke-width="2" stroke-dasharray="2 2"/><path d="M4 2 H16 M4 2 V18 M16 2 V18 M4 10 H16" stroke="#1594C0" stroke-width="3" fill="none" stroke-linecap="round"/>'
+});
+
+/* ---------- content ---------- */
+const COLORS = ['#C92A2A', '#1864AB', '#087F5B', '#5F3DC4', '#C2410C', '#0B7285', '#A61E4D', '#364FC7', '#237032', '#862E9C', '#D6336C', '#1971C2', '#9C6500', '#3B5BDB', '#4D7C0F', '#9C36B5'];
+const CRA = 'Regulation (EU) 2024/2847';
+const DEVS = [
+ {id:'projector', tag:'b', name:'Projector', room:'TC · lecture hall', x:156, y:456, icon:'projector',
+  weak:['Screen sharing', 'anyone in the Wi-Fi, no PIN'], fine:[['Firmware', 'current'], ['Lamp', '1,200 hours']],
+  fix:'Show a PIN on the screen that the presenter has to enter', bad:['Hide the projector’s name in the Wi-Fi list', 'Switch to a brighter lamp'],
+  why:'Without a PIN, anyone nearby can take over the screen.', src:CRA},
+ {id:'infoscreen', tag:'b', name:'Info screen', room:'TC · entrance hall', x:233, y:648, icon:'infoscreen',
+  weak:['Operating system', 'no updates since 2019'], fine:[['Content', 'loaded over an encrypted connection'], ['Brightness', 'adapts to daylight']],
+  fix:'Install security updates or replace the system', bad:['Restart it every night', 'Show fewer slides'],
+  why:'Old software has known holes that attackers can simply look up.', src:CRA},
+ {id:'reader', tag:'t', name:'Door badge reader', room:'D2 · entrance', x:322, y:600, icon:'reader',
+  weak:['Badges', 'old RFID cards that can be copied'], fine:[['Reader firmware', 'current'], ['Access log', 'kept for 30 days']],
+  fix:'Switch to encrypted badges that cannot be copied', bad:['Print a photo on every badge', 'Mount the reader higher up'],
+  why:'Copyable badges let anyone who gets close to yours open doors.', src:CRA},
+ {id:'wifi', tag:'b', name:'Wi-Fi access point', room:'Student Center (SC)', x:398, y:604, icon:'wifi',
+  weak:['Network', 'IoT devices share it with everyone’s laptops'], fine:[['Encryption', 'WPA3'], ['Updates', 'automatic']],
+  fix:'Put IoT devices in a separate network', bad:['Change the Wi-Fi name every week', 'Make the signal weaker'],
+  why:'One hacked cheap device could reach every laptop in the same network.', src:CRA},
+ {id:'bikes', tag:'r', name:'Smart bike rack', room:'Welthandelsplatz', x:350, y:742, icon:'bikes',
+  weak:['App connection', 'unencrypted'], fine:[['Locks', 'steel, weatherproof'], ['Power', 'solar panel']],
+  fix:'Encrypt the connection between app and rack', bad:['Paint the rack in a brighter colour', 'Allow only ten bikes at a time'],
+  why:'Unencrypted traffic can be read and replayed to unlock bikes.', src:CRA},
+ {id:'locker', tag:'b', name:'Smart locker', room:'LC · entrance hall', x:520, y:652, icon:'locker',
+  weak:['Unlock code', '4 digits, unlimited tries'], fine:[['App connection', 'encrypted'], ['Updates', 'automatic']],
+  fix:'Block after a few wrong tries and use longer codes', bad:['Show the code on the display for a second', 'Let users pick their birthday as the code'],
+  why:'With unlimited tries, 10,000 combinations can simply be guessed.', src:CRA},
+ {id:'printer', tag:'b', name:'Network printer', room:'LC · print corner', x:614, y:658, icon:'printer',
+  weak:['Print jobs', 'stored unencrypted, never deleted'], fine:[['Admin login', 'personal staff accounts'], ['Updates', 'automatic']],
+  fix:'Encrypt stored jobs and delete them after printing', bad:['Print in black and white only', 'Switch the printer off at weekends'],
+  why:'Theses, exam papers or ID copies could be read from its memory.', src:CRA},
+ {id:'seats', tag:'b', name:'Seat sensor', room:'LC · study zone behind the “monitor”', x:520, y:254, icon:'seats',
+  weak:['Counting method', 'camera images uploaded to the cloud'], fine:[['Display', 'free seats per floor'], ['Updates', 'automatic']],
+  fix:'Count with infrared sensors and store no images', bad:['Blur the images a little', 'Show the images only to staff'],
+  why:'Counting seats needs no pictures of people: privacy by design.', src:CRA},
+ {id:'elevator', tag:'b', name:'Elevator monitor', room:'LC · elevator', x:760, y:540, icon:'elevator',
+  weak:['Remote maintenance', 'open to the internet, password “1234”'], fine:[['Emergency call', 'tested every month'], ['Sensors', 'door and load only']],
+  fix:'Allow remote access only through a VPN with personal accounts', bad:['Put up a “maintenance” sign', 'Make the elevator slower'],
+  why:'A weak remote login is an open door for anyone on the internet.', src:CRA},
+ {id:'hvac', tag:'b', name:'Ventilation control', room:'D3/AD · roof', x:888, y:420, icon:'hvac',
+  weak:['Remote maintenance', 'the contractor logs in from the internet with one shared account'], fine:[['Sensor data', 'encrypted'], ['Updates', 'monthly']],
+  fix:'Personal accounts with two-factor, and access only to what they maintain', bad:['Ask the contractor to log in less often', 'Show the password only to the team lead'],
+  why:'In 2013, attackers got into Target with login data stolen from its HVAC contractor.', src:'U.S. Senate Committee on Commerce, Science, and Transportation (2014)'},
+ {id:'light', tag:'b', name:'Lighting control', room:'D4 · offices', x:995, y:384, icon:'light',
+  weak:['Admin password', 'admin (factory setting)'], fine:[['Schedule', 'lights off at 10 pm'], ['Sensors', 'daylight and motion']],
+  fix:'Set a unique, strong password before first use', bad:['Switch the lights off earlier', 'Use brighter LEDs'],
+  why:'Factory passwords are public, so attackers try them first.', src:CRA},
+ {id:'cctv', tag:'b', name:'Security camera', room:'Welthandelsplatz', x:1032, y:612, icon:'cctv',
+  weak:['Password', 'the same on all 40 cameras'], fine:[['Recordings', 'encrypted'], ['Updates', 'monthly']],
+  fix:'Give every camera its own strong password', bad:['Point the cameras at the sky at night', 'Record in lower resolution'],
+  why:'One leaked password opens every camera. Mirai spread like this in 2016.', src:'Antonakakis et al. (2017)'},
+ {id:'speaker', tag:'b', name:'Smart speaker', room:'EA · meeting room', x:1113, y:470, icon:'speaker',
+  weak:['Recordings', 'stored in the cloud forever'], fine:[['Microphone', 'mute button'], ['Updates', 'automatic']],
+  fix:'Delete recordings automatically after a short time', bad:['Turn the volume down', 'Choose a new wake word'],
+  why:'Data that is never deleted can still leak years later.', src:CRA}
+];
+const KNOW = [
+ {q:'Who named the idea the “Internet of Things” in 1999?', a:'Kevin Ashton', w:['Steve Jobs', 'Tim Berners-Lee'], why:'Ashton used it for RFID chips in supply chains at Procter & Gamble.', src:'Ashton (2009)'},
+ {q:'What did Carnegie Mellon students put on the ARPANET in 1982?', a:'A Coke machine', w:['A coffee pot', 'A toaster'], why:'Anyone could check whether it was stocked and whether the bottles were cold.', src:'Teicher (2018)'},
+ {q:'How many connected IoT devices were there at the end of 2025?', a:'21.1 billion', w:['2.1 billion', '210 billion'], why:'Up 14% in one year; phones, tablets and PCs not included.', src:'Sinha (2025)'},
+ {q:'ITU-T (2012) calls IoT “a global infrastructure for the …”', a:'information society', w:['industrial revolution', 'digital economy'], why:'It interconnects physical and virtual things.', src:'ITU-T (2012)'},
+ {q:'Porter & Heppelmann: which is the highest of the four capability levels?', a:'Autonomy', w:['Monitoring', 'Control'], why:'Monitoring, control, optimization, autonomy.', src:'Porter & Heppelmann (2014)'},
+ {q:'What does compressor maker Kaeser sell thanks to IoT?', a:'Compressed air as a service', w:['Electricity from solar roofs', 'Smart home alarm systems'], why:'Customers pay for the air they use, not only for machines.', src:'Deutsche Messe (n.d.)'},
+ {q:'98% of Viennese households have a smart meter. How many use the 15-minute data?', a:'About 7%', w:['About 50%', 'About 90%'], why:'The data is there, but few people use it.', src:'ORF Wien (2025)'},
+ {q:'What does eCall do in new EU car models since 2018?', a:'Calls 112 automatically after a serious crash', w:['Brakes automatically at red lights', 'Reports speeding to the police'], why:'It also sends the car’s position to rescue services.', src:'Regulation (EU) 2015/758'},
+ {q:'How did the Mirai botnet take over up to 600,000 devices in 2016?', a:'With default passwords', w:['With infected USB sticks', 'By breaking strong encryption'], why:'Many devices still used their factory passwords.', src:'Antonakakis et al. (2017)'},
+ {q:'Since 12 September 2025, the EU Data Act lets users …', a:'access and share the data of their connected products', w:['sell connected devices only inside the EU', 'switch off all sensors by law'], why:'For example, to share it with a repair shop.', src:'Regulation (EU) 2023/2854'},
+ {q:'When do the full rules of the Cyber Resilience Act apply?', a:'11 December 2027', w:['1 January 2025', '31 March 2018'], why:'Secure by design, security updates, CE marking.', src:CRA},
+ {q:'Cisco (2017): what share of IoT initiatives stalled at proof of concept?', a:'60%', w:['6%', '96%'], why:'Only 26% of firms reported full success: “pilot purgatory”.', src:'Cisco (2017)'},
+ {q:'Since 2024, phones warn about unknown Bluetooth trackers. Which risk does that address?', a:'Being followed without knowing it', w:['Trackers running out of battery', 'Losing your keys'], why:'Trackers like AirTags can be misused to follow people.', src:'Apple (2024)'},
+ {q:'E-waste 2022: how much was documented as properly recycled?', a:'22.3%', w:['62%', '90%'], why:'62 million tonnes of e-waste in 2022.', src:'ITU & UNITAR (2024)'}
+];
+const REFS = [
+ 'Antonakakis, M., April, T., Bailey, M., Bernhard, M., Bursztein, E., Cochran, J., Durumeric, Z., Halderman, J. A., Invernizzi, L., Kallitsis, M., Kumar, D., Lever, C., Ma, Z., Mason, J., Menscher, D., Seaman, C., Sullivan, N., Thomas, K., &amp; Zhou, Y. (2017). Understanding the Mirai botnet. In <i>Proceedings of the 26th USENIX Security Symposium</i> (pp. 1093–1110). USENIX Association.',
+ 'Apple. (2024, May 13). <i>Apple and Google deliver support for unwanted tracking alerts in iOS and Android</i> [Press release]. https://www.apple.com/newsroom/2024/05/apple-and-google-deliver-support-for-unwanted-tracking-alerts-in-ios-and-android/',
+ 'Ashton, K. (2009, June 22). That ‘Internet of Things’ thing. <i>RFID Journal</i>. https://www.rfidjournal.com/that-internet-of-things-thing',
+ 'Cisco. (2017, May 22). <i>Cisco survey reveals close to three-fourths of IoT projects are failing</i> [Press release]. https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2017/m05/cisco-survey-reveals-close-to-three-fourths-of-iot-projects-are-failing.html',
+ 'Deutsche Messe. (n.d.). <i>More than just hot air</i>. Hannover Messe. https://www.hannovermesse.de/en/news/news-articles/more-than-just-hot-air',
+ 'International Telecommunication Union &amp; United Nations Institute for Training and Research. (2024). <i>The global e-waste monitor 2024</i>. https://ewastemonitor.info/the-global-e-waste-monitor-2024/',
+ 'ITU-T. (2012). <i>Overview of the Internet of things</i> (Recommendation ITU-T Y.2060). International Telecommunication Union. https://www.itu.int/rec/T-REC-Y.2060-201206-I',
+ 'ORF Wien. (2025, November 21). <i>Smart-Meter-Ausbau fast abgeschlossen</i>. https://wien.orf.at/stories/3330997/',
+ 'Porter, M. E., &amp; Heppelmann, J. E. (2014). How smart, connected products are transforming competition. <i>Harvard Business Review, 92</i>(11), 64–88.',
+ 'Regulation (EU) 2015/758 of the European Parliament and of the Council of 29 April 2015 concerning type-approval requirements for the deployment of the eCall in-vehicle system based on the 112 service. https://eur-lex.europa.eu/eli/reg/2015/758/oj',
+ 'Regulation (EU) 2023/2854 of the European Parliament and of the Council of 13 December 2023 on harmonised rules on fair access to and use of data (Data Act). https://eur-lex.europa.eu/eli/reg/2023/2854/oj',
+ 'Regulation (EU) 2024/2847 of the European Parliament and of the Council of 23 October 2024 on horizontal cybersecurity requirements for products with digital elements (Cyber Resilience Act). https://eur-lex.europa.eu/eli/reg/2024/2847/oj',
+ 'Sinha, S. (2025, October 28). <i>State of IoT 2025: Number of connected IoT devices growing 14% to 21.1 billion globally</i>. IoT Analytics. https://iot-analytics.com/number-connected-iot-devices/',
+ 'Teicher, J. (2018, February 7). <i>The little-known story of the first IoT device</i>. IBM. https://www.ibm.com/think/topics/iot-first-device',
+ 'U.S. Senate Committee on Commerce, Science, and Transportation. (2014, March 26). <i>A “kill chain” analysis of the 2013 Target data breach</i> [Majority staff report for Chairman Rockefeller]. https://commerce.senate.gov/services/files/6E528123-41FC-4C22-A696-A224BBADB6B5'
+];
+const BOT_NAMES = ['NullByte', 'Patchy', 'SudoSam', 'PacketPia', 'RootRita', 'Firewall Fred', 'ByteMe', 'CacheMe', 'Ping Pong', 'Ctrl+Alt+Lisa', 'Captain Crypto', 'Cookie Crumb'];
+const CREDIT = 'Group C · Management &amp; Digital Transformation · built with the help of Claude (Anthropic). Fictional scenario: the devices and weak spots are invented for learning and say nothing about the real IT of WU Vienna. Not an official WU product.';
+const DUR_OPTIONS = [2, 3, 5];
+const LOCK_MS = 3000, NEXT_MS = 1100, DOUBLE_MS = 30000, GRACE_MS = 1500;
+
+/* ---------- small helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const fmtT = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const fmtN = n => Math.round(n || 0).toLocaleString('en-US');
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const initials = n => { const w = String(n || '?').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : (w[0] || '').slice(1, 2))).toUpperCase(); };
+const colorOf = i => COLORS[(((+i || 0) % COLORS.length) + COLORS.length) % COLORS.length];
+const devById = id => DEVS.find(d => d.id === id);
+const icon = (id, size = 52) => `<svg viewBox="-26 -26 52 52" width="${size}" height="${size}" aria-hidden="true">${IC[id] || ''}</svg>`;
+const avatar = (p, cls = 'hav') => `<span class="${cls}" style="--c:${colorOf(p && p.color)}" aria-hidden="true">${esc(initials(p && p.name))}</span>`;
+const params = new URLSearchParams(location.search);
+const IS_HOST = params.has('host');
+const CFG = window.LIVE_CONFIG && window.LIVE_CONFIG.firebase;
+const CONFIGURED = !!(CFG && CFG.apiKey && CFG.databaseURL && !/PASTE|PROJECT_ID/.test(JSON.stringify(CFG)));
+const sorted = players => Object.entries(players || {}).map(([uid, p]) => ({uid, ...p})).sort((a, b) => (b.score || 0) - (a.score || 0) || (b.ok || 0) - (a.ok || 0) || (a.joined || 0) - (b.joined || 0));
+const setHtml = (el, h) => { if (el && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
+const why = e => { const m = String(e && (e.code || e.message) || e); return /permission|PERMISSION/.test(m) ? 'The database rules block this. Publish database.rules.json under Realtime Database > Rules in the Firebase console.' : m; };
+const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* optional */ } };
+function phaseOf(meta, now){
+ if (!meta || meta.state === 'lobby' || !meta.state) return 'lobby';
+ if (meta.state === 'end') return 'end';
+ if (now < (meta.startAt || 0)) return 'countdown';
+ if (now < (meta.endAt || 0)) return 'live';
+ return 'over';
+}
+function points({steal, hold, secs, streak, revenge, double}){
+ let p = hold ? 60 : steal ? 150 : 100;
+ p += Math.round(50 * Math.max(0, Math.min(1, 1 - (secs - 2) / 8)));
+ p += 25 * Math.min(Math.max(streak - 1, 0), 4);
+ if (revenge && steal) p += 50;
+ return double ? p * 2 : p;
+}
+function pickTarget(uid, devices, players, avoid){
+ const lead = sorted(players).find(p => p.uid !== uid);
+ const items = DEVS.filter(d => d.id !== avoid).map(d => { const o = devices && devices[d.id] && devices[d.id].by; let w = !o ? 3 : o === uid ? .4 : 4; if (o && lead && o === lead.uid) w += 2; return {d, w}; });
+ let r = Math.random() * items.reduce((s, x) => s + x.w, 0);
+ for (const x of items) { r -= x.w; if (r <= 0) return x.d; }
+ return items[items.length - 1].d;
+}
+
+/* ---------- QR code (byte mode, error correction M, versions 1-10) ---------- */
+const QR = (() => {
+ const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+ const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+ const dataCw = v => Math.floor(raw(v) / 8) - ECC[v] * BLK[v];
+ const align = v => { if (v === 1) return []; const n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2, res = [6]; for (let pos = v * 4 + 10; res.length < n; pos -= step) res.splice(1, 0, pos); return res; };
+ const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+ const divisor = deg => { const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1; for (let i = 0; i < deg; i++) { for (let j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
+ const remainder = (data, div) => { const r = div.map(() => 0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); } return r; };
+ const bit = (x, i) => ((x >>> i) & 1) !== 0;
+ return text => {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  let v = 1; while (v <= 10 && 4 + (v <= 9 ? 8 : 16) + bytes.length * 8 > dataCw(v) * 8) v++;
+  if (v > 10) throw new Error('QR text too long');
+  const bb = [], put = (val, len) => { for (let i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1); };
+  put(4, 4); put(bytes.length, v <= 9 ? 8 : 16); bytes.forEach(b => put(b, 8));
+  const cap = dataCw(v) * 8; put(0, Math.min(4, cap - bb.length)); put(0, (8 - bb.length % 8) % 8);
+  for (let pad = 0xEC; bb.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  const data = []; for (let i = 0; i < bb.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bb[i + j]; data.push(b); }
+  const nb = BLK[v], el = ECC[v], rw = Math.floor(raw(v) / 8), ns = nb - rw % nb, sl = Math.floor(rw / nb), dv = divisor(el), blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k + sl - el + (i < ns ? 0 : 1)); k += d.length; const e = remainder(d, dv); if (i < ns) d.push(0); blocks.push(d.concat(e)); }
+  const cw = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== sl - el || j >= ns) cw.push(b[i]); });
+  const size = v * 4 + 17, m = Array.from({length: size}, () => new Array(size).fill(false)), fn = Array.from({length: size}, () => new Array(size).fill(false));
+  const setF = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const ap = align(v), na = ap.length;
+  for (let i = 0; i < na; i++) for (let j = 0; j < na; j++) { if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(ap[i] + dx, ap[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+  const format = mask => { const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const bits = ((d << 10) | r) ^ 0x5412;
+   for (let i = 0; i <= 5; i++) setF(8, i, bit(bits, i));
+   setF(8, 7, bit(bits, 6)); setF(8, 8, bit(bits, 7)); setF(7, 8, bit(bits, 8));
+   for (let i = 9; i < 15; i++) setF(14 - i, 8, bit(bits, i));
+   for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(bits, i));
+   for (let i = 8; i < 15; i++) setF(8, size - 15 + i, bit(bits, i));
+   setF(8, size - 8, true); };
+  format(0);
+  if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const bits = (v << 12) | r; for (let i = 0; i < 18; i++) { const b = bit(bits, i), a = size - 11 + i % 3, c = Math.floor(i / 3); setF(a, c, b); setF(c, a, b); } }
+  let idx = 0;
+  for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert; if (!fn[y][x] && idx < cw.length * 8) { m[y][x] = bit(cw[idx >>> 3], 7 - (idx & 7)); idx++; } } }
+  const maskFn = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  const apply = k => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && maskFn[k](x, y)) m[y][x] = !m[y][x]; };
+  const penalty = () => {
+   let res = 0;
+   const addH = (len, h) => { if (h[0] === 0) len += size; h.pop(); h.unshift(len); };
+   const count = h => { const n = h[1], core = n > 0 && h[2] === n && h[3] === n * 3 && h[4] === n && h[5] === n; return (core && h[0] >= n * 4 && h[6] >= n ? 1 : 0) + (core && h[6] >= n * 4 && h[0] >= n ? 1 : 0); };
+   const term = (col, len, h) => { if (col) { addH(len, h); len = 0; } len += size; addH(len, h); return count(h); };
+   for (const horiz of [true, false]) for (let a = 0; a < size; a++) { let col = false, run = 0; const h = [0, 0, 0, 0, 0, 0, 0]; for (let b = 0; b < size; b++) { const c = horiz ? m[a][b] : m[b][a]; if (c === col) { run++; if (run === 5) res += 3; else if (run > 5) res++; } else { addH(run, h); if (!col) res += count(h) * 40; col = c; run = 1; } } res += term(col, run, h) * 40; }
+   for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = m[y][x]; if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) res += 3; }
+   let dark = 0; m.forEach(r => r.forEach(c => { if (c) dark++; }));
+   return res + (Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let k = 0; k < 8; k++) { apply(k); format(k); const p = penalty(); if (p < bestP) { bestP = p; best = k; } apply(k); }
+  apply(best); format(best);
+  return {size, m};
+ };
+})();
+function qrSvg(text){
+ const {size, m} = QR(text), q = 4; let d = '';
+ for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (m[y][x]) d += `M${x + q} ${y + q}h1v1h-1z`;
+ return `<svg viewBox="0 0 ${size + q * 2} ${size + q * 2}" shape-rendering="crispEdges" role="img" aria-label="QR code: ${esc(text)}"><rect width="100%" height="100%" fill="#FFFFFF"/><path d="${d}" fill="#101418"/></svg>`;
+}
+
+/* ---------- backends ---------- */
+async function firebaseBackend(cfg){
+ const base = 'https://www.gstatic.com/firebasejs/12.17.1/';
+ const [AP, AU, DB] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
+ const app = AP.initializeApp(cfg), auth = AU.getAuth(app);
+ const user = await new Promise((res, rej) => { let done = false; AU.onAuthStateChanged(auth, u => { if (u && !done) { done = true; res(u); } else if (!u) AU.signInAnonymously(auth).catch(rej); }, rej); });
+ const db = DB.getDatabase(app); let offset = 0;
+ DB.onValue(DB.ref(db, '.info/serverTimeOffset'), s => { offset = s.val() || 0; });
+ return {
+  mode:'firebase', uid:user.uid,
+  now: () => Date.now() + offset,
+  ts: () => DB.serverTimestamp(),
+  on: (p, cb) => DB.onValue(DB.ref(db, p), s => cb(s.val()), e => console.warn('read', p, e)),
+  once: async p => (await DB.get(DB.ref(db, p))).val(),
+  update: u => DB.update(DB.ref(db), u),
+  newKey: p => DB.push(DB.ref(db, p)).key,
+  onAdded: (p, n, cb) => DB.onChildAdded(DB.query(DB.ref(db, p), DB.limitToLast(n)), s => cb(s.key, s.val())),
+  top: (p, field, n, cb) => DB.onValue(DB.query(DB.ref(db, p), DB.orderByChild(field), DB.limitToLast(n)), s => { const a = []; s.forEach(c => { a.push({key: c.key, ...c.val()}); }); cb(a.reverse()); }, e => console.warn('top', e)),
+  onConn: cb => DB.onValue(DB.ref(db, '.info/connected'), s => cb(!!s.val()))
+ };
+}
+function localBackend(){
+ const uid = (() => { try { let u = sessionStorage.getItem('wu-live-uid'); if (!u) { u = 'u' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('wu-live-uid', u); } return u; } catch (e) { return 'u' + Math.random().toString(36).slice(2, 10); } })();
+ let data = {}, got = false; const subs = new Set();
+ const bc = 'BroadcastChannel' in window ? new BroadcastChannel('wu-live-demo') : null;
+ const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
+ const getAt = p => p.split('/').filter(Boolean).reduce((o, k) => (o && typeof o === 'object') ? o[k] : undefined, data);
+ const setAt = (p, v) => { const ks = p.split('/').filter(Boolean); if (!ks.length) { data = v || {}; return; } let o = data; for (let i = 0; i < ks.length - 1; i++) { if (!o[ks[i]] || typeof o[ks[i]] !== 'object') o[ks[i]] = {}; o = o[ks[i]]; } if (v === null || v === undefined) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = v; };
+ const resolve = v => { if (v && typeof v === 'object') { if (v['.sv'] === 'timestamp') return Date.now(); const o = {}; for (const k of Object.keys(v)) o[k] = resolve(v[k]); return o; } return v; };
+ const fire = () => subs.forEach(s => s());
+ const apply = u => { for (const [p, v] of Object.entries(u)) setAt(p, clone(v)); fire(); };
+ let n = 0; const key = () => Date.now().toString(36).padStart(9, '0') + (n++).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 6);
+ if (bc) { bc.onmessage = e => { const m = e.data || {}; if (m.t === 'u') apply(m.u); else if (m.t === 'hi' && m.from !== uid) bc.postMessage({t: 'snap', to: m.from, d: data}); else if (m.t === 'snap' && m.to === uid && !got) { got = true; data = m.d || {}; fire(); } }; bc.postMessage({t: 'hi', from: uid}); }
+ return {
+  mode:'local', uid, now: () => Date.now(), ts: () => ({'.sv': 'timestamp'}),
+  on(p, cb){ let last; const s = () => { const v = getAt(p), j = JSON.stringify(v === undefined ? null : v); if (j !== last) { last = j; cb(clone(v)); } }; subs.add(s); setTimeout(s, 0); return () => subs.delete(s); },
+  once: async p => clone(getAt(p)),
+  async update(u){ const r = {}; for (const [p, v] of Object.entries(u)) r[p] = resolve(v); apply(r); if (bc) bc.postMessage({t: 'u', u: r}); },
+  newKey: () => key(),
+  onAdded(p, lim, cb){ const seen = new Set(); let first = true; const s = () => { const o = getAt(p) || {}; let ks = Object.keys(o).sort(); if (first) { ks.slice(0, Math.max(0, ks.length - lim)).forEach(k => seen.add(k)); first = false; } for (const k of ks) if (!seen.has(k)) { seen.add(k); cb(k, clone(o[k])); } }; subs.add(s); setTimeout(s, 0); return () => subs.delete(s); },
+  top(p, f, lim, cb){ return this.on(p, v => cb(Object.entries(v || {}).map(([k, x]) => ({key: k, ...x})).sort((a, b) => (b[f] || 0) - (a[f] || 0)).slice(0, lim))); },
+  onConn: cb => cb(true)
+ };
+}
+
+/* ---------- app shell ---------- */
+const app = $('#app');
+function fatal(title, msg){ document.body.className = 'pl'; app.innerHTML = `<div class="pw"><p class="kick">Battle for Campus WU</p><h1>${esc(title)}</h1><p class="mut">${msg}</p></div>`; }
+let B;
+try { B = CONFIGURED ? await firebaseBackend(CFG) : localBackend(); }
+catch (e) {
+ console.error(e);
+ const code = String(e && (e.code || e.message) || e);
+ fatal('Could not connect', `The game could not reach Firebase (<span class="mono">${esc(code)}</span>). Check that Anonymous sign-in is enabled and that the config in live-config.js is complete.`);
+ return;
+}
+if (params.has('test')) window.__live = {B, qr: qrSvg};
+if (IS_HOST) hostApp(); else if (params.has('hof')) hofPage(); else if (!CONFIGURED && !params.has('play')) demoChooser(); else playerApp();
+
+function hofPage(){
+ document.body.className = 'pl';
+ app.innerHTML = `<div class="pw"><p class="kick">Battle for Campus WU</p><h1>Hall of Fame</h1><p class="mut">The best scores from all rounds so far.</p><div class="card"><ol class="pod" id="hof"><li class="mut">Loading …</li></ol></div><div class="lnks"><a class="lnk" href="?">Join the live game</a><a class="lnk" href="./">Play IoT Runner</a></div><p class="fine">${CREDIT}</p></div>`;
+ B.top('hof', 'score', 20, a => setHtml($('#hof'), a.length ? a.map((p, i) => `<li><span class="n">${i + 1}</span>${avatar(p, 'av sm')}<span>${esc(p.name)}</span><b>${fmtN(p.score)}</b></li>`).join('') : '<li class="mut">No entries yet.</li>'));
+}
+
+function demoChooser(){
+ document.body.className = 'pl';
+ app.innerHTML = `<div class="pw"><p class="kick">Battle for Campus WU · demo</p><h1>Live battle</h1>
+<p class="demo">Firebase is not connected yet, so this runs only in this browser. Open the beamer view in one tab and players in other tabs to try it out.</p>
+<div class="stack"><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="?host">Open the beamer view</a><a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" href="?play">Join as a player</a></div>
+<p class="fine">${CREDIT}</p></div>`;
+}
+
+/* ================= PLAYER (phone) ================= */
+function playerApp(){
+ document.body.className = 'pl';
+ let meta = null, players = {}, devices = {}, me = null, joinedOnce = false, view = '', cur = null, locked = false, busy = false;
+ let revenge = null, lastDev = null, kq = shuffle(KNOW), toastT = null, tick = null, online = true, stolenSeen = {}, endShown = false, offHof = null, endAt = 0;
+ const myDevices = () => DEVS.filter(d => devices[d.id] && devices[d.id].by === B.uid);
+ function toast(html){ const t = $('#lal'); if (!t) return; t.innerHTML = html; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+ function render(){
+  const ph = phaseOf(meta, B.now());
+  if (!me) { if (view !== 'join') showJoin(); return; }
+  if (ph === 'lobby') { if (view !== 'lobby') showLobby(); else updLobby(); }
+  else if (ph === 'countdown') { if (view !== 'countdown') showCountdown(); updCountdown(); }
+  else if (ph === 'live') { if (view !== 'live') showLive(); updLive(); }
+  else if (ph === 'over') { if (view !== 'over') showOver(); }
+  else if (ph === 'end') { if (view !== 'end') showEnd(); }
+ }
+ function showJoin(note){
+  view = 'join';
+  let last = ''; try { last = localStorage.getItem('wu-live-name') || ''; } catch (e) { /* private mode */ }
+  app.innerHTML = `<div class="pw"><p class="kick">Live · Campus WU</p><h1>Battle for Campus WU</h1>
+<p class="mut">Take over the connected devices on campus and steal them from the others. Every player for themselves, live on the beamer.</p>
+${B.mode === 'local' ? '<p class="demo">Demo mode: only works with tabs in this browser.</p>' : ''}
+${note ? `<p class="demo">${esc(note)}</p>` : ''}
+<form class="card stack" id="jf" autocomplete="off"><label class="field">Your nickname<input id="jn" maxlength="14" required value="${esc(last)}" placeholder="e.g. Mats" enterkeyhint="go"></label><p class="err" id="je" role="alert"></p><button class="btn" id="jb" type="submit">Join the battle</button></form>
+<p class="fine">Only your nickname and points are stored, for this game and its hall of fame. Use a nickname, not your full name.</p>
+<p class="fine">${CREDIT}</p></div>`;
+  $('#jf').addEventListener('submit', async e => {
+   e.preventDefault();
+   const name = $('#jn').value.replace(/\s+/g, ' ').trim();
+   if (name.length < 2) { $('#je').textContent = 'Please use at least 2 characters.'; return; }
+   $('#jb').disabled = true; $('#je').textContent = '';
+   try {
+    const ps = await B.once('game/players') || {};
+    const used = new Set(Object.values(ps).map(p => p.color));
+    let color = COLORS.findIndex((c, i) => !used.has(i)); if (color < 0) color = Object.keys(ps).length % COLORS.length;
+    await B.update({[`game/players/${B.uid}`]: {name, color, score: 0, ok: 0, bad: 0, streak: 0, best: 0, steals: 0, at: B.ts(), joined: B.ts()}});
+    try { localStorage.setItem('wu-live-name', name); } catch (e2) { /* private mode */ }
+   } catch (err) { console.error(err); $('#je').textContent = `Could not join: ${why(err)}`; $('#jb').disabled = false; }
+  });
+ }
+ function showLobby(){
+  view = 'lobby'; endShown = false;
+  app.innerHTML = `<div class="pw"><div class="row" style="justify-content:space-between"><p class="kick">Live · Campus WU</p>${conn()}</div>
+<div class="card stack" style="--c:${colorOf(me.color)}"><div class="row">${avatar(me, 'av')}<div><h2>You’re in, ${esc(me.name)}!</h2><p class="mut" id="lc"></p></div></div></div>
+<div class="card"><ol class="how"><li>You get a device on Campus WU and a question.</li><li>Answer right to take the device, even from other players. Stealing scores more.</li><li>Fast answers and streaks score extra. Last 30 seconds: double points.</li><li>Devices you still own at the end: +100 each.</li></ol></div>
+<p class="mut" style="text-align:center">Watch the beamer. The game starts soon.</p></div>`;
+  updLobby();
+ }
+ function updLobby(){ const n = Object.keys(players).length; const el = $('#lc'); if (el) el.textContent = `Waiting for the start · ${n} ${n === 1 ? 'player' : 'players'} joined`; }
+ function showCountdown(){ view = 'countdown'; app.innerHTML = `<div class="pw" style="--c:${colorOf(me.color)}"><p class="kick" style="text-align:center">Get ready, ${esc(me.name)}</p><p class="cd" id="cdn">3</p><p class="mut" style="text-align:center">First target incoming …</p></div>`; }
+ function updCountdown(){ const el = $('#cdn'); if (el) el.textContent = Math.max(1, Math.ceil(((meta.startAt || 0) - B.now()) / 1000)); }
+ function conn(){ return `<span class="live-dot${online ? '' : ' off'}"><i></i>${online ? (B.mode === 'local' ? 'Demo' : 'Live') : 'Reconnecting …'}</span>`; }
+ function showLive(){
+  view = 'live';
+  app.innerHTML = `<div class="pw" style="--c:${colorOf(me.color)}">
+<div class="ptop"><span class="ptime" id="lt">0:00</span><div class="pstat"><span class="pchip me" id="lr">#–</span><span class="pchip pts" id="ls">0</span></div></div>
+<div class="lead" id="ll"></div><div class="double" id="ld" hidden>Final 30 seconds: double points!</div><div class="alert" id="lal" role="status" hidden></div>
+<section class="card stack" id="lcard" aria-live="polite"></section>
+<div><p class="fine" style="margin-bottom:6px">Your devices</p><div class="mine" id="lm"></div></div></div>`;
+  if (!cur) nextChallenge();
+  else drawChallenge();
+ }
+ function updLive(){
+  const now = B.now(), left = (meta.endAt || 0) - now;
+  const lt = $('#lt'); if (!lt) return;
+  lt.textContent = fmtT(left); lt.classList.toggle('hot', left <= 10000);
+  $('#ld').hidden = left > DOUBLE_MS;
+  const list = sorted(players), rank = list.findIndex(p => p.uid === B.uid) + 1;
+  $('#lr').textContent = rank ? `#${rank} of ${list.length}` : '#–';
+  $('#ls').textContent = `${fmtN(me.score)} pts`;
+  const lead = list[0];
+  setHtml($('#ll'), lead ? (lead.uid === B.uid ? `${avatar(lead, 'av sm')}<span><b>You lead!</b> Defend your devices.</span>` : `${avatar(lead, 'av sm')}<span>Leader: <b>${esc(lead.name)}</b> · ${fmtN(lead.score)} pts</span>`) : '');
+  const mine = myDevices(); setHtml($('#lm'), mine.length ? mine.map(d => `<span class="m" title="${esc(d.name)}">${icon(d.icon, 30)}</span>`).join('') : '<span class="fine">None yet. Answer right to take one.</span>');
+  if (cur && !locked && !busy) updOwner();
+ }
+ function nextChallenge(){
+  const rv = revenge && devices[revenge] && devices[revenge].by && devices[revenge].by !== B.uid ? devById(revenge) : null;
+  revenge = null;
+  const d = rv || pickTarget(B.uid, devices, players, lastDev); lastDev = d.id;
+  const r = Math.random(); let type = r < .36 ? 'intel' : r < .68 ? 'hack' : 'patch', q, opts, why, src = d.src;
+  if (type === 'intel') { if (!kq.length) kq = shuffle(KNOW); const k = kq.pop(); q = k.q; opts = shuffle([{t: k.a, ok: true}, ...k.w.map(t => ({t, ok: false}))]); why = k.why; src = k.src; }
+  else if (type === 'hack') { q = 'Which detail is the weak spot?'; opts = shuffle([{k: d.weak[0], t: d.weak[1], ok: true}, ...d.fine.map(f => ({k: f[0], t: f[1], ok: false}))]); why = d.why; }
+  else { q = `Weak spot: ${d.weak[0]} – ${d.weak[1]}. Which fix closes it?`; opts = shuffle([{t: d.fix, ok: true}, ...d.bad.map(t => ({t, ok: false}))]); why = d.why; }
+  cur = {d, type, q, opts, why, src, revenge: !!rv, shown: B.now()};
+  locked = false; busy = false;
+  drawChallenge();
+ }
+ function ownerLine(){
+  const o = devices[cur.d.id];
+  if (!o || !o.by) return {c: '#9AA6B2', t: 'Nobody owns it yet'};
+  if (o.by === B.uid) return {c: colorOf(me.color), t: 'Already yours: answer to defend it'};
+  return {c: colorOf(o.color), t: `Owned by ${esc(o.name)}: steal it!`};
+ }
+ function updOwner(){ const el = $('#lo'), ic = $('.tic'); if (!el || !cur) return; const o = ownerLine(); setHtml(el, `<i></i>${o.t}`); el.style.setProperty('--oc', o.c); if (ic) ic.style.setProperty('--oc', o.c); }
+ function drawChallenge(){
+  const box = $('#lcard'); if (!box || !cur) return;
+  const o = ownerLine(), label = {hack: 'Hack it', patch: 'Patch it', intel: 'Intel check'}[cur.type];
+  box.innerHTML = `<div class="tgt"><div class="tic scan" style="--oc:${o.c}">${icon(cur.d.icon, 52)}</div><div><small>${esc(cur.d.room)}</small><b>${esc(cur.d.name)}</b><span class="owner" id="lo" style="--oc:${o.c}"><i></i>${o.t}</span></div></div>
+<p><span class="type ${cur.type}">${label}</span>${cur.revenge ? '<span class="type rev">Revenge +50</span>' : ''}</p>
+<p class="q">${esc(cur.q)}</p><div class="tbar" aria-hidden="true"><i></i></div>
+<div class="opts" id="lop">${cur.opts.map((x, i) => `<button class="opt${x.k ? '' : ' txt'}" type="button" data-i="${i}">${x.k ? `<span class="k">${esc(x.k)}</span>` : ''}<span class="v">${esc(x.t)}</span></button>`).join('')}</div><div id="lfb"></div>`;
+  $('#lop').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b && !b.disabled) answer(+b.dataset.i); });
+ }
+ async function answer(i){
+  if (!cur || locked || busy) return;
+  const now = B.now(); if (phaseOf(meta, now) !== 'live') return;
+  busy = true;
+  const ch = cur, ok = ch.opts[i].ok, secs = (now - ch.shown) / 1000;
+  $('#lop').querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; if (ch.opts[k].ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+  const u = {}, base = `game/players/${B.uid}/`;
+  let msg;
+  if (ok) {
+   const own = devices[ch.d.id], steal = !!(own && own.by && own.by !== B.uid), hold = !!(own && own.by === B.uid), streak = (me.streak || 0) + 1, dbl = (meta.endAt - now) <= DOUBLE_MS;
+   const pts = points({steal, hold, secs, streak, revenge: ch.revenge, double: dbl});
+   Object.assign(u, {[base + 'score']: (me.score || 0) + pts, [base + 'ok']: (me.ok || 0) + 1, [base + 'streak']: streak, [base + 'best']: Math.max(me.best || 0, streak), [base + 'steals']: (me.steals || 0) + (steal ? 1 : 0), [base + 'at']: B.ts()});
+   u[`game/devices/${ch.d.id}`] = {by: B.uid, name: me.name, color: me.color, at: B.ts()};
+   u[`game/events/${B.newKey('game/events')}`] = {uid: B.uid, name: me.name, color: me.color, dev: ch.d.id, from: steal ? own.name : '', fromColor: steal ? own.color : null, kind: steal ? 'steal' : hold ? 'hold' : 'claim', pts, at: B.ts()};
+   msg = `<div class="fb ok"><b>${steal ? `Stolen from ${esc(own.name)}!` : hold ? 'Defended!' : 'Device taken!'} +${pts}</b><p>${streak > 1 ? `Streak ${streak} · ` : ''}${esc(ch.d.name)} is yours now.</p></div>`;
+   vibrate(30);
+  } else {
+   Object.assign(u, {[base + 'bad']: (me.bad || 0) + 1, [base + 'streak']: 0, [base + 'at']: B.ts()});
+   const right = ch.opts.find(x => x.ok);
+   msg = `<div class="fb no"><b>Blocked for 3 seconds</b><p>Right answer: ${esc(right.k ? `${right.k}: ${right.t}` : right.t)}. ${esc(ch.why)}</p></div>`;
+   vibrate([40, 60, 40]);
+  }
+  $('#lfb').innerHTML = msg;
+  try { await B.update(u); }
+  catch (err) { console.error(err); $('#lfb').insertAdjacentHTML('beforeend', `<p class="err">Not saved: ${esc(why(err))}</p>`); }
+  locked = !ok;
+  setTimeout(() => { if (view === 'live' && phaseOf(meta, B.now()) === 'live') nextChallenge(); else { busy = false; locked = false; } }, ok ? NEXT_MS : LOCK_MS);
+ }
+ function showOver(){ view = 'over'; cur = null; app.innerHTML = `<div class="pw" style="--c:${colorOf(me.color)}"><p class="kick">Time’s up!</p><h1>Counting points …</h1><p class="mut">Devices you still own score +100 each. Look at the beamer for the podium.</p></div>`; }
+ function showEnd(){
+  view = 'end'; cur = null; endAt = Date.now();
+  app.innerHTML = `<div class="pw" style="--c:${colorOf(me.color)}"><p class="kick">Game over</p>
+<div class="card stack" id="eme"></div>
+<div class="card"><p class="kick" style="margin-bottom:8px">Podium</p><ol class="pod" id="epod"></ol></div>
+<div class="card"><p class="kick" style="margin-bottom:8px">Hall of Fame</p><ol class="pod" id="hof"><li class="mut">Loading …</li></ol></div>
+<div class="lnks"><a class="lnk" href="?hof">All-time Hall of Fame</a><a class="lnk" href="./">Play IoT Runner</a><a class="lnk" href="hack.html">Play Hack the WU Campus</a></div>
+<details><summary>Sources (APA 7)</summary><ol class="refs">${REFS.map(r => `<li>${r}</li>`).join('')}</ol></details>
+<p class="fine">${CREDIT}</p></div>`;
+  updEnd();
+  if (offHof) offHof();
+  offHof = B.top('hof', 'score', 10, a => setHtml($('#hof'), a.length ? a.map((p, i) => `<li><span class="n">${i + 1}</span>${avatar(p, 'av sm')}<span>${esc(p.name)}</span><b>${fmtN(p.score)}</b></li>`).join('') : '<li class="mut">No entries yet.</li>'));
+ }
+ function updEnd(){
+  if (view !== 'end' || !me) return;
+  const list = sorted(players), rank = list.findIndex(p => p.uid === B.uid) + 1;
+  setHtml($('#eme'), `<div class="row">${avatar(me, 'av')}<div><p class="mut">Your rank</p><p class="big">#${rank || '–'}</p></div></div>
+<p><b style="font-size:22px">${fmtN(me.score)} points</b>${me.bonus ? ` <span class="mut">(incl. +${fmtN(me.bonus)} device bonus)</span>` : ''}</p>
+<p class="mut">${me.ok || 0} right · ${me.bad || 0} wrong · best streak ${me.best || 0} · ${me.steals || 0} steals</p>`);
+  setHtml($('#epod'), list.slice(0, 3).map((p, i) => `<li><span class="n">${i + 1}</span>${avatar(p, 'av sm')}<span>${esc(p.name)}</span><b>${fmtN(p.score)}</b></li>`).join(''));
+ }
+ B.on('game/meta', v => { const prev = phaseOf(meta, B.now()); meta = v; const ph = phaseOf(meta, B.now()); if (ph === 'lobby' && prev !== 'lobby') { cur = null; revenge = null; stolenSeen = {}; } render(); });
+ B.on('game/players', v => {
+  players = v || {}; const was = me; me = players[B.uid] || null;
+  if (was && !me && joinedOnce) { cur = null; showJoin('You were removed from the game. You can join again.'); return; }
+  if (me) joinedOnce = true;
+  if (view === 'end') updEnd();
+  render();
+ });
+ B.on('game/devices', v => {
+  const prev = devices; devices = v || {};
+  for (const d of DEVS) { const a = prev[d.id], b = devices[d.id]; if (a && a.by === B.uid && b && b.by !== B.uid && stolenSeen[d.id] !== b.at) { stolenSeen[d.id] = b.at; revenge = d.id; vibrate([60, 40, 60]); toast(`${esc(b.name)} stole your ${esc(d.name.toLowerCase())}! Next target: steal it back (+50).`); } }
+  if (view === 'live') updLive();
+ });
+ B.onConn(c => { online = c; const el = $('.live-dot'); if (el) el.outerHTML = conn(); });
+ clearInterval(tick); tick = setInterval(render, 250);
+ if (params.has('test')) window.__live.player = {get cur(){ return cur; }, answer: i => answer(i), get view(){ return view; }};
+ render();
+}
+
+/* ================= HOST (beamer) ================= */
+async function hostApp(){
+ document.body.className = 'ho';
+ app.innerHTML = `<div class="hc" id="hc"></div><svg class="sprite" aria-hidden="true"><symbol id="campusArt" viewBox="0 0 1200 800" overflow="visible">${campus()}</symbol></svg>`;
+ const hc = $('#hc');
+ const fitHost = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); hc.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`; };
+ addEventListener('resize', fitHost); fitHost();
+ const playUrl = location.origin + location.pathname + (CONFIGURED ? '' : '?play');
+ const urlText = playUrl.replace(/^https?:\/\//, '');
+ let meta = null, players = {}, devices = {}, view = '', online = true, dur = 3, sound = true, finishing = false, isHost = false;
+ let evq = [], lastCount = -1, botTimers = {}, ac = null, beat = null, offEv = null, offHof = null, endTimer = null;
+ const isBot = uid => uid.startsWith('bot-');
+ /* sound */
+ const tone = (f, d = .12, type = 'sine', vol = .18, delay = 0) => { if (!sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (e) { /* audio optional */ } };
+ const fanfare = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .35, 'triangle', .2, i * .16));
+ /* host claim */
+ async function claim(){
+  const m = await B.once('game/meta');
+  if (m && m.host && m.host !== B.uid && B.now() - (m.at || 0) < 120000) { isHost = false; showBusy(); return false; }
+  const keep = m && m.state === 'live' && (m.endAt || 0) > B.now() ? {state: 'live', startAt: m.startAt, endAt: m.endAt, dur: m.dur || 3} : {state: m && m.state === 'end' ? 'end' : 'lobby'};
+  await B.update({'game/meta': {...keep, host: B.uid, at: B.ts(), round: (m && m.round) || 1}});
+  isHost = true; clearInterval(beat); beat = setInterval(() => { if (isHost) B.update({'game/meta/at': B.ts()}).catch(() => {}); }, 30000);
+  return true;
+ }
+ function showBusy(){
+  view = 'busy';
+  hc.innerHTML = `<div class="hbusy"><div><p class="kick">Battle for Campus WU</p><h1>This game is open on another device</h1><p>Only one beamer view can run the game. Close it there or click “Release host”, then reload this page. If that device is gone, you can take over two minutes after it closed.</p><button class="hbtn go" id="hretry" type="button">Try again</button></div></div>`;
+  $('#hretry').addEventListener('click', () => claim().then(ok => ok && render()));
+ }
+ /* views */
+ function render(){
+  if (!isHost) return;
+  const ph = phaseOf(meta, B.now());
+  if (ph === 'lobby') { if (view !== 'lobby') showLobby(); else updLobby(); }
+  else if (ph === 'countdown' || ph === 'live' || ph === 'over') { if (view !== 'game') showGame(); updGame(ph); }
+  else if (ph === 'end') { if (view !== 'end' && !endTimer) endTimer = setTimeout(() => { endTimer = null; if (phaseOf(meta, B.now()) === 'end' && view !== 'end') showEnd(); }, 400); }
+ }
+ function modeBadge(){ return B.mode === 'local' ? '<span class="hmode demo"><i></i>Demo mode · this browser only</span>' : `<span class="hmode${online ? '' : ' off'}"><i></i>${online ? 'Live · connected' : 'Reconnecting …'}</span>`; }
+ function showLobby(){
+  view = 'lobby'; finishing = false;
+  hc.innerHTML = `<div class="hscreen"><div class="hstrip"><svg viewBox="-60 330 1320 470" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#campusArt" width="1200" height="800"/></svg></div>
+<div class="hl-qr"><p class="kick">Scan to join</p>${qrSvg(playUrl)}<p class="hl-url">${esc(urlText)}</p><p class="hl-sub">No app, no login. Just a nickname.</p></div>
+<div class="hl-main"><p class="kick">Live · Campus WU · every player for themselves</p><h1>Battle for Campus WU</h1>
+<p class="lead2">Answer IoT questions to take over the devices on campus. Steal them from each other. Highest score wins.</p>
+<p class="hl-cnt" id="hcnt"></p><div class="hl-chips" id="hchips"></div>
+<div class="hl-ctrl"><div class="seg" role="group" aria-label="Game length">${DUR_OPTIONS.map(m => `<button type="button" data-d="${m}" aria-pressed="${m === dur}">${m} min</button>`).join('')}</div>
+<button class="hbtn" id="hbots" type="button">Add 8 demo bots</button><button class="hbtn" id="hsnd" type="button" aria-pressed="${sound}">Sound: ${sound ? 'on' : 'off'}</button>
+<button class="hbtn go" id="hgo" type="button">Start the battle</button></div>
+<div class="hl-hof"><h3>Hall of Fame</h3><ol id="hhof"></ol></div></div>
+<div class="htools"><button type="button" id="hfs">Fullscreen</button><button type="button" id="hrel">Release host</button></div>
+<p class="hl-foot">${modeBadge()} · Click a name to remove a player. · ${CREDIT}</p></div>`;
+  hc.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; dur = +b.dataset.d; hc.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.d === dur))); });
+  $('#hbots').addEventListener('click', addBots);
+  $('#hsnd').addEventListener('click', e => { sound = !sound; e.currentTarget.textContent = `Sound: ${sound ? 'on' : 'off'}`; e.currentTarget.setAttribute('aria-pressed', String(sound)); });
+  $('#hgo').addEventListener('click', startRound);
+  $('#hchips').addEventListener('click', e => { const c = e.target.closest('.hchip'); if (c) kick(c.dataset.uid); });
+  $('#hfs').addEventListener('click', () => { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); else if (document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
+  $('#hrel').addEventListener('click', release);
+  if (offHof) offHof();
+  offHof = B.top('hof', 'score', 5, a => { const el = $('#hhof'); if (el) el.innerHTML = a.length ? a.map(p => `<li>${esc(p.name)} <span>· ${fmtN(p.score)} pts</span></li>`).join('') : '<li style="list-style:none;margin-left:-28px"><span>No entries yet. Finish a round to get on it.</span></li>'; });
+  lastCount = -1; updLobby();
+ }
+ function updLobby(){
+  const list = sorted(players), n = list.length, sig = list.map(p => p.uid).sort().join(','); if (sig === lastCount) return; lastCount = sig;
+  $('#hcnt').textContent = n ? `${n} ${n === 1 ? 'player' : 'players'} joined` : 'Waiting for players …';
+  $('#hchips').innerHTML = list.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0)).map(p => `<button class="hchip" type="button" data-uid="${esc(p.uid)}" title="Remove ${esc(p.name)}">${avatar(p)}${esc(p.name)}<span class="x" aria-hidden="true">✕</span></button>`).join('');
+  $('#hgo').disabled = !n;
+ }
+ function showGame(){
+  view = 'game'; evq = [];
+  hc.innerHTML = `<header class="htop"><div class="hmini" aria-hidden="true">${qrSvg(playUrl)}</div><div class="hbrand"><b>Battle for Campus WU</b><span>Join late? Scan or open ${esc(urlText)}</span></div><div class="htimer" id="htm">0:00</div><div class="hmeta"><span><b id="hpc">0</b> players · ${DEVS.length} devices</span>${modeBadge()}</div></header>
+<section class="hmap"><svg viewBox="0 0 1200 800" aria-label="Campus WU with device owners"><use href="#campusArt" width="1200" height="800"/><g id="hdv">${DEVS.map(devNode).join('')}</g></svg><div class="hbanner" id="hdb" hidden>Final 30 seconds: double points!</div><div class="hcount" id="hcd" hidden><span>3</span></div></section>
+<aside class="hboard"><h2>Live ranking</h2><div class="hrows" id="hrows"></div><h3 class="hfeed-h">Live feed</h3><div class="hfeed" id="htk" aria-live="polite"><p class="hfeed-e">Steals and takeovers show up here.</p></div></aside>`;
+  for (const d of DEVS) updDevice(d.id, false);
+  if (offEv) offEv();
+  evq = []; offEv = B.onAdded('game/events', 4, (k, e) => { if (e && e.kind !== 'hold') { evq.push(e); if (evq.length > 12) evq.shift(); } });
+ }
+ function devNode(d){ const tp = d.tag === 't' ? 'translate(0 -52)' : d.tag === 'r' ? 'translate(40 0)' : 'translate(0 52)'; return `<g class="hd" id="hd-${d.id}" transform="translate(${d.x} ${d.y})"><circle class="hd-burst" r="32" fill="none" stroke-width="7"/><circle cy="3" r="33" fill="#0B1F2A" opacity=".2"/><circle r="32" fill="#FFFFFF"/><circle class="hd-ring" r="32" fill="none" stroke="#9AA6B2" stroke-width="6" stroke-dasharray="7 6"/><g transform="scale(.95)">${IC[d.icon]}</g><g class="hd-tag" transform="${tp}" opacity="0"><rect x="-40" y="-14" width="80" height="28" rx="14"/><text y="5.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF"></text></g></g>`; }
+ function updDevice(id, anim){
+  const g = $(`#hd-${id}`); if (!g) return;
+  const o = devices[id], ring = g.querySelector('.hd-ring'), tag = g.querySelector('.hd-tag'), burst = g.querySelector('.hd-burst');
+  if (!o || !o.by) { ring.setAttribute('stroke', '#9AA6B2'); ring.setAttribute('stroke-dasharray', '7 6'); tag.setAttribute('opacity', '0'); return; }
+  const c = colorOf(o.color), name = String(o.name || ''), w = Math.max(52, Math.round(name.length * 9.4 + 24)), side = (devById(id) || {}).tag === 'r';
+  ring.setAttribute('stroke', c); ring.removeAttribute('stroke-dasharray');
+  const rc = tag.querySelector('rect'), tx = tag.querySelector('text');
+  rc.setAttribute('fill', c); rc.setAttribute('x', side ? 0 : -w / 2); rc.setAttribute('width', w);
+  tx.setAttribute('x', side ? w / 2 : 0); tx.textContent = name; tag.setAttribute('opacity', '1');
+  if (anim) { burst.setAttribute('stroke', c); g.classList.remove('go'); void g.getBoundingClientRect(); g.classList.add('go'); }
+ }
+ function showFeed(){
+  if (view !== 'game' || !evq.length) return;
+  const si = evq.map(x => x.kind).lastIndexOf('steal'), e = si >= 0 ? evq[si] : evq[evq.length - 1];
+  evq = si >= 0 ? evq.slice(si + 1) : [];
+  const d = devById(e.dev), tk = $('#htk'); if (!d || !tk) return;
+  const emp = tk.querySelector('.hfeed-e'); if (emp) emp.remove();
+  const el = document.createElement('div'); el.className = 'hev';
+  el.innerHTML = `${avatar({name: e.name, color: e.color})}<span><b>${esc(e.name)}</b> ${e.kind === 'steal' ? `stole the ${esc(d.name.toLowerCase())} from <b>${esc(e.from)}</b>` : `took the ${esc(d.name.toLowerCase())}`} <span class="pp">+${fmtN(e.pts)}</span></span>`;
+  tk.prepend(el); while (tk.children.length > 3) tk.lastElementChild.remove();
+  tone(e.kind === 'steal' ? 880 : 660, .08, 'square', .06);
+ }
+ let lastSec = -1;
+ function updGame(ph){
+  const now = B.now(), tm = $('#htm'); if (!tm) return;
+  $('#hpc').textContent = Object.keys(players).length;
+  const cd = $('#hcd');
+  if (ph === 'countdown') {
+   const s = Math.max(1, Math.ceil(((meta.startAt || 0) - now) / 1000)); tm.textContent = fmtT((meta.endAt || 0) - (meta.startAt || 0));
+   if (cd.hidden || cd.textContent !== String(s)) { cd.hidden = false; cd.innerHTML = `<span>${s}</span>`; if (s !== lastSec) { lastSec = s; tone(440, .18, 'sine', .22); } }
+  } else {
+   if (!cd.hidden) { cd.hidden = true; tone(880, .5, 'triangle', .25); }
+   const left = Math.max(0, (meta.endAt || 0) - now); tm.textContent = fmtT(left); tm.classList.toggle('hot', ph === 'live' && left <= 10000);
+   $('#hdb').hidden = !(ph === 'live' && left <= DOUBLE_MS);
+   const s = Math.ceil(left / 1000); if (ph === 'live' && s <= 10 && s !== lastSec && s > 0) { lastSec = s; tone(1200, .05, 'square', .08); }
+   if (ph === 'over' && now >= (meta.endAt || 0) + GRACE_MS && !finishing) finishRound();
+  }
+  renderBoard();
+ }
+ const rowEls = new Map();
+ function renderBoard(){
+  const box = $('#hrows'); if (!box) return;
+  const owned = {}; for (const o of Object.values(devices)) if (o && o.by) owned[o.by] = (owned[o.by] || 0) + 1;
+  const list = sorted(players).slice(0, 8), keep = new Set();
+  list.forEach((p, i) => {
+   keep.add(p.uid); let r = rowEls.get(p.uid);
+   if (!r || !r.isConnected) { r = document.createElement('div'); r.className = 'hrow'; r.style.transform = `translateY(${8 * 74}px)`; box.appendChild(r); rowEls.set(p.uid, r); }
+   const html = `<span class="rk">${i + 1}</span>${avatar(p)}<span class="nm"><b>${esc(p.name)}</b><small>${owned[p.uid] || 0} ${(owned[p.uid] || 0) === 1 ? 'device' : 'devices'} · streak ${p.streak || 0}</small></span><span class="sc">${fmtN(p.score)}</span>`;
+   if (r.dataset.h !== html) { r.innerHTML = html; r.dataset.h = html; }
+   r.classList.toggle('top1', i === 0 && (p.score || 0) > 0);
+   r.style.transform = `translateY(${i * 74}px)`;
+  });
+  for (const [uid, r] of rowEls) if (!keep.has(uid)) { r.remove(); rowEls.delete(uid); }
+ }
+ async function startRound(){
+  if (!Object.keys(players).length) return;
+  tone(440, .01, 'sine', .001);
+  const now = B.now(), u = {'game/meta/state': 'live', 'game/meta/startAt': now + 4000, 'game/meta/endAt': now + 4000 + dur * 60000, 'game/meta/dur': dur, 'game/meta/at': B.ts(), 'game/devices': null, 'game/events': null};
+  for (const [uid, p] of Object.entries(players)) if ((p.score || 0) || p.bonus || p.ok || p.bad) Object.assign(u, resetFields(uid));
+  lastSec = -1; await B.update(u);
+ }
+ const resetFields = uid => ({[`game/players/${uid}/score`]: 0, [`game/players/${uid}/ok`]: 0, [`game/players/${uid}/bad`]: 0, [`game/players/${uid}/streak`]: 0, [`game/players/${uid}/best`]: 0, [`game/players/${uid}/steals`]: 0, [`game/players/${uid}/bonus`]: null});
+ async function finishRound(){
+  finishing = true;
+  try {
+   const ps = await B.once('game/players') || {}, ds = await B.once('game/devices') || {}, bonus = {};
+   for (const o of Object.values(ds)) if (o && o.by && ps[o.by]) bonus[o.by] = (bonus[o.by] || 0) + 100;
+   const u = {'game/meta/state': 'end', 'game/meta/at': B.ts()};
+   for (const [uid, b] of Object.entries(bonus)) { u[`game/players/${uid}/score`] = (ps[uid].score || 0) + b; u[`game/players/${uid}/bonus`] = b; }
+   const fin = Object.entries(ps).map(([uid, p]) => ({uid, ...p, score: (p.score || 0) + (bonus[uid] || 0)})).filter(p => !isBot(p.uid) && p.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
+   for (const p of fin) u[`hof/${B.newKey('hof')}`] = {name: p.name, score: p.score, color: p.color || 0, at: B.ts(), round: (meta && meta.round) || 1};
+   await B.update(u);
+  } catch (e) { console.error(e); finishing = false; }
+ }
+ function showEnd(){
+  view = 'end';
+  const list = sorted(players), [a, b, c] = list, rest = list.slice(3, 10);
+  const ok = list.reduce((s, p) => s + (p.ok || 0), 0), steals = list.reduce((s, p) => s + (p.steals || 0), 0), streak = list.slice().sort((x, y) => (y.best || 0) - (x.best || 0))[0];
+  const col = (p, cls, n) => p ? `<div class="pcol ${cls}">${avatar(p)}<span class="pn">${esc(p.name)}</span><span class="ps">${fmtN(p.score)} pts</span><div class="pblk">${n}</div></div>` : `<div class="pcol ${cls}" style="visibility:hidden"><div class="pblk">${n}</div></div>`;
+  hc.innerHTML = `<div class="hscreen"><div class="he-title"><p class="kick">Game over · Campus WU</p><h1>${a ? `${esc(a.name)} wins!` : 'Game over'}</h1><p>Devices still owned at the end scored +100 each.</p></div>
+<div class="podium">${col(b, 'p2', 2)}${col(a, 'p1', 1)}${col(c, 'p3', 3)}</div>
+<div class="he-list"><p class="kick" style="margin:0 0 10px">Ranks 4–10</p><ol>${rest.length ? rest.map((p, i) => `<li><span class="n">${i + 4}</span>${avatar(p)}<span>${esc(p.name)}</span><b>${fmtN(p.score)}</b></li>`).join('') : '<li><span class="n"></span><span>No more players</span></li>'}</ol></div>
+<div class="he-stats"><span>${list.length} players</span><span>${fmtN(ok)} right answers</span><span>${fmtN(steals)} steals</span>${streak && streak.best ? `<span>Best streak: ${esc(streak.name)} (${streak.best})</span>` : ''}</div>
+<details class="he-src"><summary>Sources (APA 7)</summary><ol>${REFS.map(r => `<li>${r}</li>`).join('')}</ol></details>
+<div class="he-ctrl"><button class="hbtn" id="hend" type="button">End session</button><button class="hbtn go" id="hnew" type="button">New round</button></div></div>`;
+  $('#hnew').addEventListener('click', newRound);
+  $('#hend').addEventListener('click', endSession);
+  fanfare(); confetti();
+ }
+ async function newRound(){
+  const u = {'game/meta/state': 'lobby', 'game/meta/round': ((meta && meta.round) || 1) + 1, 'game/meta/at': B.ts(), 'game/meta/startAt': null, 'game/meta/endAt': null, 'game/devices': null, 'game/events': null};
+  for (const uid of Object.keys(players)) Object.assign(u, resetFields(uid));
+  await B.update(u);
+ }
+ async function endSession(){ stopBots(); await B.update({'game/players': null, 'game/devices': null, 'game/events': null, 'game/meta/state': 'lobby', 'game/meta/startAt': null, 'game/meta/endAt': null, 'game/meta/at': B.ts()}); }
+ async function release(){ stopBots(); isHost = false; clearInterval(beat); await B.update({'game/meta/host': null, 'game/meta/at': B.ts()}).catch(() => {}); showBusy(); }
+ async function kick(uid){
+  const p = players[uid]; if (!p) return;
+  const u = {[`game/players/${uid}`]: null};
+  for (const [id, o] of Object.entries(devices)) if (o && o.by === uid) u[`game/devices/${id}`] = null;
+  await B.update(u);
+ }
+ /* demo bots, controlled by this beamer */
+ async function addBots(){
+  const used = new Set(Object.values(players).map(p => p.name)), u = {}; let k = Object.keys(players).length;
+  for (const name of shuffle(BOT_NAMES).filter(n => !used.has(n)).slice(0, 8)) { const uid = `bot-${Math.random().toString(36).slice(2, 9)}`; u[`game/players/${uid}`] = {name, color: k++ % COLORS.length, score: 0, ok: 0, bad: 0, streak: 0, best: 0, steals: 0, at: B.ts(), joined: B.ts()}; }
+  await B.update(u);
+ }
+ function stopBots(){ for (const t of Object.values(botTimers)) clearTimeout(t); botTimers = {}; }
+ function botLoop(){
+  if (!isHost) return;
+  const ph = phaseOf(meta, B.now());
+  for (const uid of Object.keys(players).filter(isBot)) if (ph === 'live' && !botTimers[uid]) botTimers[uid] = setTimeout(() => { delete botTimers[uid]; botAct(uid); }, 1800 + Math.random() * 3500);
+ }
+ function botAct(uid){
+  const p = players[uid], now = B.now(); if (!p || phaseOf(meta, now) !== 'live') return;
+  const base = `game/players/${uid}/`;
+  if (Math.random() > .72) { B.update({[base + 'bad']: (p.bad || 0) + 1, [base + 'streak']: 0, [base + 'at']: B.ts()}); return; }
+  const d = pickTarget(uid, devices, players), own = devices[d.id], steal = !!(own && own.by && own.by !== uid), hold = !!(own && own.by === uid), streak = (p.streak || 0) + 1;
+  const pts = points({steal, hold, secs: 1.5 + Math.random() * 6, streak, revenge: false, double: (meta.endAt - now) <= DOUBLE_MS});
+  B.update({[base + 'score']: (p.score || 0) + pts, [base + 'ok']: (p.ok || 0) + 1, [base + 'streak']: streak, [base + 'best']: Math.max(p.best || 0, streak), [base + 'steals']: (p.steals || 0) + (steal ? 1 : 0), [base + 'at']: B.ts(),
+   [`game/devices/${d.id}`]: {by: uid, name: p.name, color: p.color, at: B.ts()},
+   [`game/events/${B.newKey('game/events')}`]: {uid, name: p.name, color: p.color, dev: d.id, from: steal ? own.name : '', fromColor: steal ? own.color : null, kind: steal ? 'steal' : hold ? 'hold' : 'claim', pts, at: B.ts()}}).catch(e => console.warn(e));
+ }
+ function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('#fx'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr; cv.hidden = false;
+  const ps = Array.from({length: 220}, () => ({x: w * (.1 + Math.random() * .8), y: h * .35, vx: (Math.random() - .5) * 14, vy: -6 - Math.random() * 12, a: Math.random() * 6.3, va: (Math.random() - .5) * .3, s: 8 + Math.random() * 10, c: COLORS[Math.floor(Math.random() * COLORS.length)]}));
+  const t0 = performance.now(), step = t => { const dt = t - t0; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.globalAlpha = Math.max(0, 1 - dt / 3500); for (const p of ps) { p.vy += .3; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66); cx.restore(); } if (dt < 3500) requestAnimationFrame(step); else cv.hidden = true; };
+  requestAnimationFrame(step);
+ }
+ /* data */
+ B.on('game/meta', v => { meta = v; if (isHost && meta && meta.host && meta.host !== B.uid) { isHost = false; showBusy(); return; } render(); });
+ B.on('game/players', v => { players = v || {}; if (view === 'lobby') updLobby(); if (view === 'game') renderBoard(); });
+ B.on('game/devices', v => { const prev = devices; devices = v || {}; if (view === 'game') for (const d of DEVS) { const a = prev[d.id], b = devices[d.id]; if ((a && a.by) !== (b && b.by) || (a && a.at) !== (b && b.at)) updDevice(d.id, !!(b && b.by) && (!a || a.by !== b.by)); } });
+ B.onConn(c => { online = c; const el = hc.querySelector('.hmode'); if (el) el.outerHTML = modeBadge(); });
+ setInterval(() => { render(); botLoop(); }, 200);
+ setInterval(showFeed, 1100);
+ if (params.has('test')) window.__live.host = {get view(){ return view; }, addBots, startRound, newRound, setDur: m => { dur = m; }};
+ try { if (await claim()) render(); }
+ catch (e) { console.error(e); hc.innerHTML = `<div class="hbusy"><div><p class="kick">Battle for Campus WU</p><h1>The beamer view could not start</h1><p>${esc(why(e))}</p></div></div>`; }
+}
+})();
+</script>
+</body>
+</html>
