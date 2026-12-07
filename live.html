@@ -70,6 +70,7 @@ body.pl{background:#0B1220;color:#EAF1F8}
 .type.hack{background:#3A1620;color:#FF9AA3}
 .type.patch{background:#10283A;color:#8FD3F2}
 .type.intel{background:#2E2A12;color:#FFD84A}
+.srcl{opacity:.75;font-size:.9em}
 .type.rev{background:#FFB020;color:#0B1220;margin-left:6px}
 .q{font-size:19px;font-weight:800;line-height:1.35}
 .tbar{height:6px;border-radius:99px;background:#1A2540;overflow:hidden}
@@ -511,41 +512,80 @@ const DEVS = [
   fix:'Delete recordings automatically after a short time', bad:['Turn the volume down', 'Choose a new wake word'],
   why:'Data that is never deleted can still leak years later.', src:CRA}
 ];
+const SLIDES = {2: 'What is IoT?', 3: 'How IoT works', 4: 'Early examples', 5: 'Recent examples', 6: 'IoT in numbers', 7: 'Managerial view', 8: 'Societal view', 9: 'Takeaways'};
 const KNOW = [
- {q:'Who named the idea the “Internet of Things” in 1999?', a:'Kevin Ashton', w:['Steve Jobs', 'Tim Berners-Lee'], why:'Ashton used it for RFID chips in supply chains at Procter & Gamble.', src:'Ashton (2009)'},
- {q:'What did Carnegie Mellon students put on the ARPANET in 1982?', a:'A Coke machine', w:['A coffee pot', 'A toaster'], why:'Anyone could check whether it was stocked and whether the bottles were cold.', src:'Teicher (2018)'},
- {q:'How many connected IoT devices were there at the end of 2025?', a:'21.1 billion', w:['2.1 billion', '210 billion'], why:'Up 14% in one year; phones, tablets and PCs not included.', src:'Sinha (2025)'},
- {q:'ITU-T (2012) calls IoT “a global infrastructure for the …”', a:'information society', w:['industrial revolution', 'digital economy'], why:'It interconnects physical and virtual things.', src:'ITU-T (2012)'},
- {q:'Porter & Heppelmann: which is the highest of the four capability levels?', a:'Autonomy', w:['Monitoring', 'Control'], why:'Monitoring, control, optimization, autonomy.', src:'Porter & Heppelmann (2014)'},
- {q:'What does compressor maker Kaeser sell thanks to IoT?', a:'Compressed air as a service', w:['Electricity from solar roofs', 'Smart home alarm systems'], why:'Customers pay for the air they use, not only for machines.', src:'Deutsche Messe (n.d.)'},
- {q:'98% of Viennese households have a smart meter. How many use the 15-minute data?', a:'About 7%', w:['About 50%', 'About 90%'], why:'The data is there, but few people use it.', src:'ORF Wien (2025)'},
- {q:'What does eCall do in new EU car models since 2018?', a:'Calls 112 automatically after a serious crash', w:['Brakes automatically at red lights', 'Reports speeding to the police'], why:'It also sends the car’s position to rescue services.', src:'Regulation (EU) 2015/758'},
- {q:'How did the Mirai botnet take over up to 600,000 devices in 2016?', a:'With default passwords', w:['With infected USB sticks', 'By breaking strong encryption'], why:'Many devices still used their factory passwords.', src:'Antonakakis et al. (2017)'},
- {q:'Since 12 September 2025, the EU Data Act lets users …', a:'access and share the data of their connected products', w:['sell connected devices only inside the EU', 'switch off all sensors by law'], why:'For example, to share it with a repair shop.', src:'Regulation (EU) 2023/2854'},
- {q:'When do the full rules of the Cyber Resilience Act apply?', a:'11 December 2027', w:['1 January 2025', '31 March 2018'], why:'Secure by design, security updates, CE marking.', src:CRA},
- {q:'Cisco (2017): what share of IoT initiatives stalled at proof of concept?', a:'60%', w:['6%', '96%'], why:'Only 26% of firms reported full success: “pilot purgatory”.', src:'Cisco (2017)'},
- {q:'Since 2024, phones warn about unknown Bluetooth trackers. Which risk does that address?', a:'Being followed without knowing it', w:['Trackers running out of battery', 'Losing your keys'], why:'Trackers like AirTags can be misused to follow people.', src:'Apple (2024)'},
- {q:'E-waste 2022: how much was documented as properly recycled?', a:'22.3%', w:['62%', '90%'], why:'62 million tonnes of e-waste in 2022.', src:'ITU & UNITAR (2024)'}
+ {s:2, q:'Who coined the term “Internet of Things” in 1999?', a:'Kevin Ashton', w:['Steve Jobs', 'Tim Berners-Lee'], why:'He was a brand manager at Procter & Gamble.', src:'Ashton (2009)'},
+ {s:2, q:'At which company did Kevin Ashton present his idea?', a:'Procter & Gamble', w:['Apple', 'Siemens'], why:'His talk was about RFID tags in P&G’s supply chain.', src:'Ashton (2009)'},
+ {s:2, q:'Ashton’s point: computers depend on humans to …', a:'type in data about the physical world', w:['pay for their electricity', 'repair their hardware'], why:'With sensors and RFID, computers can gather that data themselves.', src:'Ashton (2009)'},
+ {s:2, q:'ITU-T Y.2060 (2012) calls IoT “a global infrastructure for the …”', a:'information society', w:['industrial revolution', 'digital economy'], why:'It connects physical and virtual things.', src:'ITU-T (2012)'},
+ {s:2, q:'Atzori et al. (2010): what do tags, sensors and phones do in the IoT?', a:'Interact and cooperate to reach common goals', w:['Replace all human workers', 'Work without any network'], why:'That is the academic view of IoT.', src:'Atzori et al. (2010)'},
+ {s:3, q:'What are the four steps of the IoT loop?', a:'Sense, connect, analyze, act', w:['Plan, build, test, sell', 'Collect, store, print, delete'], why:'Acting changes the world and creates new data, so the loop closes.', src:''},
+ {s:3, q:'Which of these is an “act” step in the IoT loop?', a:'A valve closes', w:['A sensor measures heat', 'Data travels over 5G'], why:'Sensing and connecting come first; acting changes something physically.', src:''},
+ {s:3, q:'Analyzing data close to the device instead of in the cloud is called …', a:'edge computing', w:['servitization', 'a digital twin'], why:'Platforms in the cloud or at the edge turn data into insight.', src:''},
+ {s:3, q:'Porter & Heppelmann: which is the highest of the four capability levels?', a:'Autonomy', w:['Monitoring', 'Control'], why:'Monitoring, control, optimization, autonomy.', src:'Porter & Heppelmann (2014)'},
+ {s:3, q:'Algorithms improve a product’s performance, e.g. predictive maintenance. Which level is that?', a:'Optimization', w:['Monitoring', 'Autonomy'], why:'Each level builds on the one before.', src:'Porter & Heppelmann (2014)'},
+ {s:4, q:'What did Carnegie Mellon students connect to the network in 1982?', a:'A Coke vending machine', w:['A coffee pot', 'A toaster'], why:'You could check for cold Coke before walking down the hall.', src:'Teicher (2018)'},
+ {s:4, q:'Why did Cambridge researchers point a camera at their coffee pot in 1991?', a:'To avoid trips to an empty pot', w:['To catch coffee thieves', 'To measure the coffee’s temperature'], why:'About fifteen researchers shared one coffee machine.', src:'Stafford-Fraser (n.d.)'},
+ {s:4, q:'In 1993, the Cambridge coffee pot camera became …', a:'the first webcam on the web', w:['the first smartphone app', 'the first online shop'], why:'It went on the World Wide Web in 1993.', src:'Stafford-Fraser (n.d.)'},
+ {s:4, q:'Who published the report “The Internet of Things” in 2005?', a:'The ITU, a UN agency', w:['Apple', 'The European Central Bank'], why:'It put IoT on the political agenda.', src:'ITU (2005)'},
+ {s:4, q:'Which smart device went on sale in 2011?', a:'The Nest thermostat', w:['The Apple Watch', 'The Amazon Echo'], why:'Consumer IoT went mainstream.', src:'Google (2014)'},
+ {s:4, q:'Where did Germany present “Industrie 4.0” in 2011?', a:'At the Hannover Messe', w:['At CES in Las Vegas', 'At the Vienna Opera Ball'], why:'It became Germany’s industrial strategy.', src:'Kagermann et al. (2011)'},
+ {s:5, q:'How do airlines pay Rolls-Royce for its engines?', a:'A fixed price per flying hour', w:['Per repair', 'Once, when buying the engine'], why:'Rolls-Royce sells “power”, not engines.', src:'Rolls-Royce (n.d.)'},
+ {s:5, q:'How many data points does Rolls-Royce analyze per day across its Trent fleet?', a:'About 5 million', w:['About 5,000', 'About 5 billion'], why:'So maintenance happens before engines fail.', src:'Rolls-Royce (2026)'},
+ {s:5, q:'How does John Deere’s See & Spray know where to spray?', a:'Cameras recognize the weeds', w:['Farmers mark the weeds by hand', 'It sprays the whole field'], why:'It sprays herbicide only where weeds grow.', src:'John Deere (2025)'},
+ {s:5, q:'How much less non-residual herbicide did farmers use with See & Spray in 2025?', a:'Almost 50% less', w:['About 5% less', 'About 95% less'], why:'On more than five million acres.', src:'John Deere (2025)'},
+ {s:5, q:'How does John Deere charge for See & Spray?', a:'Per acre, with guaranteed savings', w:['One licence fee per tractor', 'Per weed found'], why:'The business model changes, not only the machine.', src:'John Deere (2025)'},
+ {s:5, q:'What is Matter?', a:'An open smart-home standard', w:['Google’s own app store', 'A new type of sensor'], why:'Before Matter, devices often worked only inside one ecosystem.', src:'Connectivity Standards Alliance (2024)'},
+ {s:5, q:'Which companies all support Matter?', a:'Apple, Google, Amazon and Samsung', w:['Only Apple', 'Only small start-ups'], why:'Competitors cooperate to grow the whole market.', src:'Connectivity Standards Alliance (2024)'},
+ {s:5, q:'What did Matter 1.4 add?', a:'Energy management for solar panels and batteries', w:['Video calls on thermostats', 'Payments via smart speakers'], why:'Smart homes can help with the energy transition.', src:'Connectivity Standards Alliance (2024)'},
+ {s:6, q:'How many connected IoT devices were there at the end of 2025?', a:'About 21.1 billion', w:['About 2.1 billion', 'About 211 billion'], why:'Up from 18.5 billion at the end of 2024.', src:'Sinha (2025)'},
+ {s:6, q:'By how much did the number of IoT devices grow in 2025?', a:'+14%', w:['+1.4%', '+140%'], why:'From 18.5 to 21.1 billion devices.', src:'Sinha (2025)'},
+ {s:6, q:'How many IoT devices does IoT Analytics expect by 2030?', a:'39 billion', w:['3.9 billion', '390 billion'], why:'And more than 50 billion by 2035.', src:'Sinha (2025)'},
+ {s:6, q:'Almost 80% of IoT connections run on just three technologies. Which ones?', a:'Wi-Fi, Bluetooth and cellular', w:['Satellite, fax and radio', 'Ethernet, USB and NFC'], why:'Three technologies carry almost all connections.', src:'Sinha (2025)'},
+ {s:6, q:'What does the purple “–400 million” on the numbers slide show?', a:'How far 2025 fell short of a 2018 forecast', w:['Devices stolen in 2025', 'Devices recycled in 2025'], why:'Forecasts were too optimistic again and again.', src:'Sinha (2025)'},
+ {s:6, q:'Which devices does IoT Analytics leave out of its count?', a:'Phones, PCs and RFID tags', w:['All industrial machines', 'All devices in Europe'], why:'The numbers depend on what you count.', src:'Sinha (2025)'},
+ {s:7, q:'McKinsey: how many companies were stuck in IoT pilot mode for over a year?', a:'84%', w:['8%', '48%'], why:'Many projects never scale: “pilot purgatory”.', src:'McKinsey & Company (2018)'},
+ {s:7, q:'Selling results instead of products (per flying hour, per acre, per use) is called …', a:'servitization', w:['digitization', 'outsourcing'], why:'Companies sell results, not products.', src:''},
+ {s:7, q:'Since September 2026, the Cyber Resilience Act says exploited vulnerabilities must be reported within …', a:'24 hours', w:['24 days', 'one year'], why:'From December 2027, “secure by design” becomes mandatory.', src:'European Commission (2026)'},
+ {s:7, q:'From when is “secure by design” mandatory under the Cyber Resilience Act?', a:'December 2027', w:['January 2020', 'December 2035'], why:'The reporting duty already applies since September 2026.', src:'Regulation (EU) 2024/2847'},
+ {s:7, q:'Since September 2025, the EU Data Act lets users …', a:'access and share their device data', w:['sell devices only inside the EU', 'switch off all sensors by law'], why:'For example with an independent repair shop.', src:'European Commission (2025)'},
+ {s:7, q:'Which business models come under pressure from the Data Act?', a:'Models built on data lock-in', w:['Models built on open standards', 'Every subscription model'], why:'Data is no longer exclusive to the manufacturer.', src:'European Commission (2025)'},
+ {s:8, q:'In 2025, Neato switched off the cloud servers for its robot vacuums …', a:'three years earlier than promised', w:['three years later than promised', 'exactly on time'], why:'When the cloud goes, the devices stop working.', src:'Lovejoy (2025)'},
+ {s:8, q:'How did the Mirai botnet take over more than 600,000 devices in 2016?', a:'With factory-default passwords', w:['With infected USB sticks', 'By breaking strong encryption'], why:'Mostly cameras and routers.', src:'Antonakakis et al. (2017)'},
+ {s:8, q:'Which services did the Mirai attack disrupt in 2016?', a:'Twitter, Netflix and others', w:['Only banking apps', 'Only university websites'], why:'Insecure IoT devices became a weapon.', src:'Antonakakis et al. (2017)'},
+ {s:8, q:'Which EU law gives people rights over their own device data?', a:'The Data Act', w:['The Cyber Resilience Act', 'Industrie 4.0'], why:'The Cyber Resilience Act is about security.', src:'European Commission (2025)'},
+ {s:8, q:'Which opportunity for inclusion did we name?', a:'Assisted living and remote patient care', w:['Free smartphones for everyone', 'Faster printers'], why:'But IoT can also deepen the digital divide.', src:'Islam et al. (2015)'},
+ {s:8, q:'Which risk for inclusion did we name?', a:'A deeper digital divide', w:['Too many cheap devices', 'Slower Wi-Fi'], why:'And dependence on a few big platforms.', src:'ITU (2025)'},
+ {s:9, q:'Takeaway 2: where does the value of IoT come from?', a:'Changing the business model', w:['Connecting as many devices as possible', 'Cheaper sensors'], why:'Think Rolls-Royce and John Deere.', src:''},
+ {s:9, q:'Takeaway 3: what is the bottleneck for IoT?', a:'Trust', w:['Battery size', 'Screen size'], why:'Security, privacy, interoperability and product lifetime decide adoption.', src:'Chin et al. (2019)'}
 ];
 const REFS = [
  'Antonakakis, M., April, T., Bailey, M., Bernhard, M., Bursztein, E., Cochran, J., Durumeric, Z., Halderman, J. A., Invernizzi, L., Kallitsis, M., Kumar, D., Lever, C., Ma, Z., Mason, J., Menscher, D., Seaman, C., Sullivan, N., Thomas, K., &amp; Zhou, Y. (2017). Understanding the Mirai botnet. In <i>Proceedings of the 26th USENIX Security Symposium</i> (pp. 1093–1110). USENIX Association.',
- 'Apple. (2024, May 13). <i>Apple and Google deliver support for unwanted tracking alerts in iOS and Android</i> [Press release]. https://www.apple.com/newsroom/2024/05/apple-and-google-deliver-support-for-unwanted-tracking-alerts-in-ios-and-android/',
  'Ashton, K. (2009, June 22). That ‘Internet of Things’ thing. <i>RFID Journal</i>. https://www.rfidjournal.com/that-internet-of-things-thing',
- 'Cisco. (2017, May 22). <i>Cisco survey reveals close to three-fourths of IoT projects are failing</i> [Press release]. https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2017/m05/cisco-survey-reveals-close-to-three-fourths-of-iot-projects-are-failing.html',
- 'Deutsche Messe. (n.d.). <i>More than just hot air</i>. Hannover Messe. https://www.hannovermesse.de/en/news/news-articles/more-than-just-hot-air',
- 'International Telecommunication Union &amp; United Nations Institute for Training and Research. (2024). <i>The global e-waste monitor 2024</i>. https://ewastemonitor.info/the-global-e-waste-monitor-2024/',
+ 'Atzori, L., Iera, A., &amp; Morabito, G. (2010). The Internet of Things: A survey. <i>Computer Networks, 54</i>(15), 2787–2805. https://doi.org/10.1016/j.comnet.2010.05.010',
+ 'Chin, J., Callaghan, V., &amp; Ben Allouch, S. (2019). The Internet-of-Things: Reflections on the past, present and future from a user-centered and smart environment perspective. <i>Journal of Ambient Intelligence and Smart Environments, 11</i>(1), 45–69. https://doi.org/10.3233/AIS-180506',
+ 'Connectivity Standards Alliance. (2024, November). <i>Matter 1.4 enables more capable smart homes</i>. https://csa-iot.org/newsroom/matter-1-4-enables-more-capable-smart-homes/',
+ 'European Commission. (2025). <i>Data Act explained</i>. https://digital-strategy.ec.europa.eu/en/factpages/data-act-explained',
+ 'European Commission. (2026, September 11). <i>Safer and more secure digital products</i> [News]. https://commission.europa.eu/news-and-media/news/safer-and-more-secure-digital-products-2026-09-11_en',
+ 'Google. (2014, January 13). <i>Google to acquire Nest</i> [Press release]. Google Investor Relations.',
+ 'International Telecommunication Union. (2005). <i>ITU Internet reports 2005: The Internet of Things</i>. ITU.',
+ 'International Telecommunication Union. (2025). <i>Measuring digital development: Facts and figures 2025</i>. https://www.itu.int/itu-d/reports/statistics/facts-figures-2025/',
+ 'Islam, S. M. R., Kwak, D., Kabir, M. H., Hossain, M., &amp; Kwak, K.-S. (2015). The Internet of Things for health care: A comprehensive survey. <i>IEEE Access, 3</i>, 678–708. https://doi.org/10.1109/ACCESS.2015.2437951',
  'ITU-T. (2012). <i>Overview of the Internet of things</i> (Recommendation ITU-T Y.2060). International Telecommunication Union. https://www.itu.int/rec/T-REC-Y.2060-201206-I',
- 'ORF Wien. (2025, November 21). <i>Smart-Meter-Ausbau fast abgeschlossen</i>. https://wien.orf.at/stories/3330997/',
+ 'John Deere. (2025, November 4). <i>John Deere customers use See &amp; Spray technology across five million acres in 2025</i> [News release]. https://www.deere.com/en/news/all-news/see-spray-technology-across-5-million-acres/',
+ 'Kagermann, H., Lukas, W.-D., &amp; Wahlster, W. (2011). Industrie 4.0: Mit dem Internet der Dinge auf dem Weg zur 4. industriellen Revolution. <i>VDI nachrichten, 13</i>, 2.',
+ 'Lovejoy, B. (2025, October 27). <i>Neato cloud shutdown is the latest example of a failed company bricking smart products</i>. 9to5Mac. https://9to5mac.com/2025/10/27/neato-cloud-shutdown-is-the-latest-example-of-a-failed-company-bricking-smart-products/',
+ 'McKinsey &amp; Company. (2018). <i>Avoid pilot purgatory in 7 steps</i>. https://www.mckinsey.com/capabilities/people-and-organizational-performance/our-insights/the-organization-blog/avoid-pilot-purgatory-in-7-steps',
  'Porter, M. E., &amp; Heppelmann, J. E. (2014). How smart, connected products are transforming competition. <i>Harvard Business Review, 92</i>(11), 64–88.',
- 'Regulation (EU) 2015/758 of the European Parliament and of the Council of 29 April 2015 concerning type-approval requirements for the deployment of the eCall in-vehicle system based on the 112 service. https://eur-lex.europa.eu/eli/reg/2015/758/oj',
- 'Regulation (EU) 2023/2854 of the European Parliament and of the Council of 13 December 2023 on harmonised rules on fair access to and use of data (Data Act). https://eur-lex.europa.eu/eli/reg/2023/2854/oj',
  'Regulation (EU) 2024/2847 of the European Parliament and of the Council of 23 October 2024 on horizontal cybersecurity requirements for products with digital elements (Cyber Resilience Act). https://eur-lex.europa.eu/eli/reg/2024/2847/oj',
+ 'Rolls-Royce. (n.d.). <i>TotalCare</i>. https://www.rolls-royce.com/products-and-services/civil-aerospace/services/totalcare.aspx',
+ 'Rolls-Royce. (2026). <i>The Trent 1000 XE with TotalCare: Engineered for more</i>. https://www.rolls-royce.com/media/our-stories/discover/2026/the-trent-1000-xe-with-totalcare-engineered-for-more.aspx',
  'Sinha, S. (2025, October 28). <i>State of IoT 2025: Number of connected IoT devices growing 14% to 21.1 billion globally</i>. IoT Analytics. https://iot-analytics.com/number-connected-iot-devices/',
- 'Teicher, J. (2018, February 7). <i>The little-known story of the first IoT device</i>. IBM. https://www.ibm.com/think/topics/iot-first-device',
- 'U.S. Senate Committee on Commerce, Science, and Transportation. (2014, March 26). <i>A “kill chain” analysis of the 2013 Target data breach</i> [Majority staff report for Chairman Rockefeller]. https://commerce.senate.gov/services/files/6E528123-41FC-4C22-A696-A224BBADB6B5'
+ 'Stafford-Fraser, Q. (n.d.). <i>The story of the Trojan Room coffee pot: A timeline</i>. University of Cambridge, Computer Laboratory. https://www.cl.cam.ac.uk/coffee/qsf/timeline.html',
+ 'Teicher, J. (2018, February 7). <i>The little-known story of the first IoT device</i>. IBM. https://www.ibm.com/think/topics/iot-first-device'
 ];
 const BOT_NAMES = ['NullByte', 'Patchy', 'SudoSam', 'PacketPia', 'RootRita', 'Firewall Fred', 'ByteMe', 'CacheMe', 'Ping Pong', 'Ctrl+Alt+Lisa', 'Captain Crypto', 'Cookie Crumb'];
-const CREDIT = 'Group C · Management &amp; Digital Transformation · built with the help of Claude (Anthropic). Fictional scenario: the devices and weak spots are invented for learning and say nothing about the real IT of WU Vienna. Not an official WU product.';
+const CREDIT = 'Group C · Management &amp; Digital Transformation · built with the help of Claude (Anthropic). The questions come from our presentation. Fictional scenario: the devices on the map are invented for the game and say nothing about the real IT of WU Vienna. Not an official WU product.';
 const DUR_OPTIONS = [2, 3, 5];
 const LOCK_MS = 3000, NEXT_MS = 1100, DOUBLE_MS = 30000, GRACE_MS = 1500;
 
@@ -771,7 +811,7 @@ ${note ? `<p class="demo">${esc(note)}</p>` : ''}
   view = 'lobby'; endShown = false;
   app.innerHTML = `<div class="pw"><div class="row" style="justify-content:space-between"><p class="kick">Live · Campus WU</p>${conn()}</div>
 <div class="card stack" style="--c:${colorOf(me.color)}"><div class="row">${avatar(me, 'av')}<div><h2>You’re in, ${esc(me.name)}!</h2><p class="mut" id="lc"></p></div></div></div>
-<div class="card"><ol class="how"><li>You get a device on Campus WU and a question.</li><li>Answer right to take the device, even from other players. Stealing scores more.</li><li>Fast answers and streaks score extra. Last 30 seconds: double points.</li><li>Devices you still own at the end: +100 each.</li></ol></div>
+<div class="card"><ol class="how"><li>You get a device on Campus WU and a question from our presentation.</li><li>Answer right to take the device, even from other players. Stealing scores more.</li><li>Fast answers and streaks score extra. Last 30 seconds: double points.</li><li>Devices you still own at the end: +100 each.</li></ol></div>
 <p class="mut" style="text-align:center">Watch the beamer. The game starts soon.</p></div>`;
   updLobby();
  }
@@ -806,11 +846,11 @@ ${note ? `<p class="demo">${esc(note)}</p>` : ''}
   const rv = revenge && devices[revenge] && devices[revenge].by && devices[revenge].by !== B.uid ? devById(revenge) : null;
   revenge = null;
   const d = rv || pickTarget(B.uid, devices, players, lastDev); lastDev = d.id;
-  const r = Math.random(); let type = r < .36 ? 'intel' : r < .68 ? 'hack' : 'patch', q, opts, why, src = d.src;
-  if (type === 'intel') { if (!kq.length) kq = shuffle(KNOW); const k = kq.pop(); q = k.q; opts = shuffle([{t: k.a, ok: true}, ...k.w.map(t => ({t, ok: false}))]); why = k.why; src = k.src; }
+  let type = 'intel', q, opts, why, src = '', slide = 0;
+  if (type === 'intel') { if (!kq.length) kq = shuffle(KNOW); const k = kq.pop(); q = k.q; opts = shuffle([{t: k.a, ok: true}, ...k.w.map(t => ({t, ok: false}))]); why = k.why; src = k.src; slide = k.s; }
   else if (type === 'hack') { q = 'Which detail is the weak spot?'; opts = shuffle([{k: d.weak[0], t: d.weak[1], ok: true}, ...d.fine.map(f => ({k: f[0], t: f[1], ok: false}))]); why = d.why; }
   else { q = `Weak spot: ${d.weak[0]} – ${d.weak[1]}. Which fix closes it?`; opts = shuffle([{t: d.fix, ok: true}, ...d.bad.map(t => ({t, ok: false}))]); why = d.why; }
-  cur = {d, type, q, opts, why, src, revenge: !!rv, shown: B.now()};
+  cur = {d, type, q, opts, why, src, slide, revenge: !!rv, shown: B.now()};
   locked = false; busy = false;
   drawChallenge();
  }
@@ -823,7 +863,7 @@ ${note ? `<p class="demo">${esc(note)}</p>` : ''}
  function updOwner(){ const el = $('#lo'), ic = $('.tic'); if (!el || !cur) return; const o = ownerLine(); setHtml(el, `<i></i>${o.t}`); el.style.setProperty('--oc', o.c); if (ic) ic.style.setProperty('--oc', o.c); }
  function drawChallenge(){
   const box = $('#lcard'); if (!box || !cur) return;
-  const o = ownerLine(), label = {hack: 'Hack it', patch: 'Patch it', intel: 'Intel check'}[cur.type];
+  const o = ownerLine(), label = cur.type === 'intel' ? `Slide ${cur.slide} · ${SLIDES[cur.slide] || 'Our talk'}` : {hack: 'Hack it', patch: 'Patch it'}[cur.type];
   box.innerHTML = `<div class="tgt"><div class="tic scan" style="--oc:${o.c}">${icon(cur.d.icon, 52)}</div><div><small>${esc(cur.d.room)}</small><b>${esc(cur.d.name)}</b><span class="owner" id="lo" style="--oc:${o.c}"><i></i>${o.t}</span></div></div>
 <p><span class="type ${cur.type}">${label}</span>${cur.revenge ? '<span class="type rev">Revenge +50</span>' : ''}</p>
 <p class="q">${esc(cur.q)}</p><div class="tbar" aria-hidden="true"><i></i></div>
@@ -849,7 +889,7 @@ ${note ? `<p class="demo">${esc(note)}</p>` : ''}
   } else {
    Object.assign(u, {[base + 'bad']: (me.bad || 0) + 1, [base + 'streak']: 0, [base + 'at']: B.ts()});
    const right = ch.opts.find(x => x.ok);
-   msg = `<div class="fb no"><b>Blocked for 3 seconds</b><p>Right answer: ${esc(right.k ? `${right.k}: ${right.t}` : right.t)}. ${esc(ch.why)}</p></div>`;
+   msg = `<div class="fb no"><b>Blocked for 3 seconds</b><p>Right answer: ${esc(right.k ? `${right.k}: ${right.t}` : right.t)}. ${esc(ch.why)}${ch.src ? ` <span class="srcl">(${esc(ch.src)})</span>` : ''}</p></div>`;
    vibrate([40, 60, 40]);
   }
   $('#lfb').innerHTML = msg;
